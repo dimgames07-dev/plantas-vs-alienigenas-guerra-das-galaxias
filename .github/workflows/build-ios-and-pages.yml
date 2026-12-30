@@ -62,7 +62,7 @@ jobs:
             xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build SYMROOT="$PWD/build_out"
             mkdir -p Payload
             cp -R build_out/Release-iphoneos/*.app Payload/
-            zip -qr Plantas-vs-Alienigenas-v1.1.0-iOS-Unsigned.ipa Payload
+            zip -qr Plantas-vs-Alienigenas-v1.2.0-iOS-Unsigned.ipa Payload
             rm -rf Payload build_out
           fi
           ls -lh
@@ -70,6 +70,6 @@ jobs:
       - name: Publicar Artefato iOS (.ipa + Projeto Xcode)
         uses: actions/upload-artifact@v4
         with:
-          name: Plantas-vs-Alienigenas-v1.1.0-iOS
+          name: Plantas-vs-Alienigenas-v1.2.0-iOS
           path: builds/ios/
           retention-days: 90

@@ -9,9 +9,13 @@ var streams: Dictionary = {}
 const AUDIO_FILES := {
 	"bgm_title": "res://assets/audio/bgm_title.wav",
 	"bgm_stage1": "res://assets/audio/bgm_stage1.wav",
+	"bgm_stage2": "res://assets/audio/bgm_stage2.wav",
 	"bgm_boss": "res://assets/audio/bgm_boss.wav",
 	"intro_narration": "res://assets/audio/intro_narration.wav",
 	"hadouken_narration": "res://assets/audio/hadouken_intro_narration.wav",
+	"evolve": "res://assets/audio/sfx_evolve.wav",
+	"heli": "res://assets/audio/sfx_heli_rotor.wav",
+	"ship_crash": "res://assets/audio/sfx_ship_crash.wav",
 	"plant": "res://assets/audio/sfx_plant.wav",
 	"sun": "res://assets/audio/sfx_sun_collect.wav",
 	"pea": "res://assets/audio/sfx_pea_shot.wav",

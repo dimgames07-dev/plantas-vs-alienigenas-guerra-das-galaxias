@@ -7,25 +7,23 @@ const SAVE_PATH := "user://pva_guerra_galaxias_save.json"
 const ROWS := 5
 const COLS := 9
 
-# Exact 2.5D perspective trapezoid calibration matched pixel-for-pixel to stage1_arena_4k.png (1920x1080)
-const LAWN_TOP_Y := 488.0
-const LAWN_BOT_Y := 979.0
-const LAWN_TOP_XL := 511.0
-const LAWN_TOP_XR := 1413.0
-const LAWN_BOT_XL := 178.0
-const LAWN_BOT_XR := 1743.0
-const PERSPECTIVE_K := 0.68
+# Exact 2.5D perspective trapezoid calibrations matched pixel-for-pixel to each 4K arena (1920x1080)
+const STAGE_GRIDS := {
+	1: {"top_y": 488.0, "bot_y": 979.0, "top_xl": 511.0, "top_xr": 1413.0, "bot_xl": 178.0, "bot_xr": 1743.0, "k": 0.68},
+	2: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
+}
 
-# Compatibility helpers
 const GRID_LEFT := 340.0
 const GRID_TOP := 488.0
 const CELL_W := 134.0
 const CELL_H := 98.0
 
+var current_stage: int = 1 # 1 = Posto dos Sóis Gêmeos, 2 = Tempestade Orbital (Terra + Veículos + Ar)
 var difficulty: String = "NORMAL" # NORMAL, VETERANO, GALACTICO
 var best_score: int = 0
 var stage1_cleared: bool = false
-var campaign_stage: int = 1 # 1..3 uses M1 Crypt, 4+ uses M2 Holographic Crypt
+var stage2_cleared: bool = false
+var campaign_stage: int = 1
 var menu_theme_pref: String = "AUTO" # AUTO, M1, M2
 var game_mode: String = "ADVENTURE" # ADVENTURE, SURVIVAL, MINIGAME
 var muted: bool = false
@@ -40,56 +38,102 @@ const PLANTS := {
 		"hp": 320.0,
 		"role": "sun",
 		"interval": 11.0,
+		"anti_air": false,
+		"evolutions": [
+			{"name": "Super Girassol Hadouken", "tex": "res://assets/sprites/plants/plant_solaris.png", "norm": "res://assets/sprites/plants/plant_solaris_n.png", "hp_mult": 1.0, "sun_val": 25, "sun_count": 1},
+			{"name": "Tri-Solar Hadouken ★2", "tex": "res://assets/sprites/plants/plant_solaris_lv2.png", "norm": "res://assets/sprites/plants/plant_solaris_lv2_n.png", "hp_mult": 1.5, "sun_val": 40, "sun_count": 1},
+			{"name": "Árvore Solar Suprema ★3", "tex": "res://assets/sprites/plants/plant_solaris_lv3.png", "norm": "res://assets/sprites/plants/plant_solaris_lv3_n.png", "hp_mult": 2.2, "sun_val": 35, "sun_count": 2},
+		],
 		"texture": "res://assets/sprites/plants/plant_solaris.png",
 		"normal": "res://assets/sprites/plants/plant_solaris_n.png",
 		"accent": Color(0.28, 0.86, 1.0),
-		"desc": "Carregado pelo Cometa Hadouken! Gera +25 Energia Azul."
+		"desc": "Gera Cometas Hadouken Azuis! Evolui até 3 níveis."
 	},
 	"disparadora": {
 		"id": "disparadora",
 		"name": "Disparadora Galáctica",
 		"short": "Bio-Tiro",
 		"cost": 100,
-		"cooldown": 6.5,
+		"cooldown": 6.0,
 		"hp": 320.0,
 		"role": "shooter",
 		"interval": 1.45,
 		"damage": 24.0,
 		"proj_type": "bio",
+		"anti_air": false,
+		"evolutions": [
+			{"name": "Disparadora Galáctica", "tex": "res://assets/sprites/plants/plant_disparadora.png", "norm": "res://assets/sprites/plants/plant_disparadora_n.png", "hp_mult": 1.0, "dmg_mult": 1.0, "shots": 1, "aa": false},
+			{"name": "Cacto-Canhão Plasma ★2", "tex": "res://assets/sprites/plants/plant_disparadora_lv2.png", "norm": "res://assets/sprites/plants/plant_disparadora_lv2_n.png", "hp_mult": 1.5, "dmg_mult": 1.25, "shots": 2, "aa": false},
+			{"name": "Hidra Botânica Tripla ★3", "tex": "res://assets/sprites/plants/plant_disparadora_lv3.png", "norm": "res://assets/sprites/plants/plant_disparadora_lv3_n.png", "hp_mult": 2.3, "dmg_mult": 1.4, "shots": 3, "aa": true},
+		],
 		"texture": "res://assets/sprites/plants/plant_disparadora.png",
 		"normal": "res://assets/sprites/plants/plant_disparadora_n.png",
 		"accent": Color(0.45, 0.96, 0.52),
-		"desc": "Dispara orbes de bio-plasma na faixa."
+		"desc": "Dispara bio-plasma. Evolui para Cacto 2× e Hidra 3× Antiaérea!"
 	},
 	"muralha": {
 		"id": "muralha",
 		"name": "Noz-Asteroide",
 		"short": "Muralha",
 		"cost": 50,
-		"cooldown": 16.0,
+		"cooldown": 15.0,
 		"hp": 3600.0,
 		"role": "wall",
 		"interval": 99.0,
+		"anti_air": false,
+		"evolutions": [
+			{"name": "Noz-Asteroide", "tex": "res://assets/sprites/plants/plant_muralha.png", "norm": "res://assets/sprites/plants/plant_muralha_n.png", "hp_mult": 1.0, "thorns": 0.0},
+			{"name": "Tartaruga Blindada ★2", "tex": "res://assets/sprites/plants/plant_muralha_lv2.png", "norm": "res://assets/sprites/plants/plant_muralha_lv2_n.png", "hp_mult": 1.8, "thorns": 25.0},
+			{"name": "Colosso Guardião ★3", "tex": "res://assets/sprites/plants/plant_muralha_lv3.png", "norm": "res://assets/sprites/plants/plant_muralha_lv3_n.png", "hp_mult": 2.8, "thorns": 85.0},
+		],
 		"texture": "res://assets/sprites/plants/plant_muralha.png",
 		"normal": "res://assets/sprites/plants/plant_muralha_n.png",
 		"accent": Color(0.84, 0.66, 0.44),
-		"desc": "Barreira blindada que bloqueia invasores."
+		"desc": "Barreira blindada. Evolui para Tartaruga e Colosso com contra-ataque!"
 	},
 	"crioflor": {
 		"id": "crioflor",
 		"name": "Crio-Flor Estelar",
 		"short": "Crio-Flor",
 		"cost": 175,
-		"cooldown": 7.5,
+		"cooldown": 7.0,
 		"hp": 320.0,
 		"role": "shooter",
-		"interval": 1.55,
+		"interval": 1.50,
 		"damage": 24.0,
 		"proj_type": "ice",
+		"anti_air": false,
+		"evolutions": [
+			{"name": "Crio-Flor Estelar", "tex": "res://assets/sprites/plants/plant_crioflor.png", "norm": "res://assets/sprites/plants/plant_crioflor_n.png", "hp_mult": 1.0, "dmg_mult": 1.0, "shots": 1, "aa": false},
+			{"name": "Torre de Cristal ★2", "tex": "res://assets/sprites/plants/plant_crioflor_lv2.png", "norm": "res://assets/sprites/plants/plant_crioflor_lv2_n.png", "hp_mult": 1.6, "dmg_mult": 1.35, "shots": 2, "aa": true},
+			{"name": "Obelisco Criogênico ★3", "tex": "res://assets/sprites/plants/plant_crioflor_lv3.png", "norm": "res://assets/sprites/plants/plant_crioflor_lv3_n.png", "hp_mult": 2.4, "dmg_mult": 1.75, "shots": 2, "aa": true},
+		],
 		"texture": "res://assets/sprites/plants/plant_crioflor.png",
 		"normal": "res://assets/sprites/plants/plant_crioflor_n.png",
 		"accent": Color(0.42, 0.88, 1.0),
-		"desc": "Congela e reduz em 50% a velocidade inimiga."
+		"desc": "Congela tropas e veículos. Nv.2/3 disparam também contra o AR!"
+	},
+	"serpente": {
+		"id": "serpente",
+		"name": "Serpente Cósmica",
+		"short": "Serpente AA",
+		"cost": 150,
+		"cooldown": 7.5,
+		"hp": 420.0,
+		"role": "antiair",
+		"interval": 1.35,
+		"damage": 34.0,
+		"proj_type": "plasma",
+		"anti_air": true,
+		"evolutions": [
+			{"name": "Serpente Cósmica", "tex": "res://assets/sprites/plants/plant_serpente.png", "norm": "res://assets/sprites/plants/plant_serpente_n.png", "hp_mult": 1.0, "dmg_mult": 1.0, "shots": 1, "aa": true},
+			{"name": "Serpente Guardiã ★2", "tex": "res://assets/sprites/plants/plant_serpente_lv2.png", "norm": "res://assets/sprites/plants/plant_serpente_lv2_n.png", "hp_mult": 1.7, "dmg_mult": 1.45, "shots": 2, "aa": true},
+			{"name": "Leviatã Bioluminescente ★3", "tex": "res://assets/sprites/plants/plant_serpente_lv3.png", "norm": "res://assets/sprites/plants/plant_serpente_lv3_n.png", "hp_mult": 2.6, "dmg_mult": 1.85, "shots": 3, "aa": true},
+		],
+		"texture": "res://assets/sprites/plants/plant_serpente.png",
+		"normal": "res://assets/sprites/plants/plant_serpente_n.png",
+		"accent": Color(0.22, 0.98, 0.88),
+		"desc": "Animal 4K Antiaéreo! Abate Paraquedistas, Bombas, Naves e tropas!"
 	},
 	"carnivora": {
 		"id": "carnivora",
@@ -97,29 +141,31 @@ const PLANTS := {
 		"short": "Predadora",
 		"cost": 150,
 		"cooldown": 8.0,
-		"hp": 380.0,
+		"hp": 400.0,
 		"role": "chomper",
-		"interval": 18.0,
-		"damage": 480.0,
+		"interval": 16.0,
+		"damage": 520.0,
+		"anti_air": false,
 		"texture": "res://assets/sprites/plants/plant_carnivora.png",
 		"normal": "res://assets/sprites/plants/plant_carnivora_n.png",
 		"accent": Color(0.86, 0.42, 0.96),
-		"desc": "Devora um alienígena inteiro de perto."
+		"desc": "Devora um alienígena inteiro de perto ou causa dano maciço a veículos."
 	},
 	"cereja_nova": {
 		"id": "cereja_nova",
 		"name": "Supernova Dupla",
 		"short": "Supernova",
 		"cost": 150,
-		"cooldown": 24.0,
+		"cooldown": 22.0,
 		"hp": 9999.0,
 		"role": "bomb",
 		"interval": 0.65,
-		"damage": 1800.0,
+		"damage": 2000.0,
+		"anti_air": false,
 		"texture": "res://assets/sprites/plants/plant_cereja_nova.png",
 		"normal": "res://assets/sprites/plants/plant_cereja_nova_n.png",
 		"accent": Color(1.0, 0.36, 0.24),
-		"desc": "Explosão instantânea em área 3×3!"
+		"desc": "Explosão instantânea 3×3 que pulveriza tropas e tanques!"
 	},
 	"canhao_plasma": {
 		"id": "canhao_plasma",
@@ -127,15 +173,16 @@ const PLANTS := {
 		"short": "Canhão 2×",
 		"cost": 200,
 		"cooldown": 7.5,
-		"hp": 360.0,
+		"hp": 380.0,
 		"role": "double_shooter",
-		"interval": 1.48,
-		"damage": 26.0,
+		"interval": 1.45,
+		"damage": 28.0,
 		"proj_type": "plasma",
+		"anti_air": false,
 		"texture": "res://assets/sprites/plants/plant_canhao_plasma.png",
 		"normal": "res://assets/sprites/plants/plant_canhao_plasma_n.png",
 		"accent": Color(0.32, 0.72, 1.0),
-		"desc": "Dispara rajada dupla de plasma azul pesado."
+		"desc": "Rajada dupla de plasma azul de alto impacto contra blindados."
 	},
 }
 
@@ -144,6 +191,7 @@ const PLANT_ORDER := [
 	"disparadora",
 	"muralha",
 	"crioflor",
+	"serpente",
 	"carnivora",
 	"cereja_nova",
 	"canhao_plasma",
@@ -154,11 +202,12 @@ const ALIENS := {
 		"id": "trooper",
 		"name": "Soldado Estelar",
 		"hp": 210.0,
-		"speed": 31.0,
+		"speed": 32.0,
 		"dps": 72.0,
 		"score": 100,
 		"scale": 1.02,
 		"boss": false,
+		"vehicle": false,
 		"texture": "res://assets/sprites/aliens/alien_trooper.png",
 		"normal": "res://assets/sprites/aliens/alien_trooper_n.png",
 		"rim": Color(0.95, 0.85, 0.65, 0.65)
@@ -172,6 +221,7 @@ const ALIENS := {
 		"score": 220,
 		"scale": 1.12,
 		"boss": false,
+		"vehicle": false,
 		"texture": "res://assets/sprites/aliens/alien_heavy.png",
 		"normal": "res://assets/sprites/aliens/alien_heavy_n.png",
 		"rim": Color(1.0, 0.56, 0.22, 0.72)
@@ -185,6 +235,7 @@ const ALIENS := {
 		"score": 380,
 		"scale": 1.14,
 		"boss": false,
+		"vehicle": false,
 		"texture": "res://assets/sprites/aliens/alien_bounty.png",
 		"normal": "res://assets/sprites/aliens/alien_bounty_n.png",
 		"rim": Color(0.75, 0.90, 1.0, 0.75)
@@ -198,6 +249,7 @@ const ALIENS := {
 		"score": 200,
 		"scale": 1.05,
 		"boss": false,
+		"vehicle": false,
 		"texture": "res://assets/sprites/aliens/alien_droid.png",
 		"normal": "res://assets/sprites/aliens/alien_droid_n.png",
 		"rim": Color(1.0, 0.78, 0.28, 0.70)
@@ -211,29 +263,89 @@ const ALIENS := {
 		"score": 1500,
 		"scale": 1.48,
 		"boss": true,
+		"vehicle": false,
 		"texture": "res://assets/sprites/aliens/alien_overlord.png",
 		"normal": "res://assets/sprites/aliens/alien_overlord_n.png",
 		"rim": Color(1.0, 0.16, 0.22, 0.92)
 	},
+	"walker": {
+		"id": "walker",
+		"name": "Walker Blindado 4 Pernas",
+		"hp": 960.0,
+		"speed": 25.0,
+		"dps": 125.0,
+		"score": 420,
+		"scale": 1.24,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_walker.png",
+		"normal": "res://assets/sprites/vehicles/veh_walker_n.png",
+		"rim": Color(1.0, 0.36, 0.24, 0.78)
+	},
+	"tank": {
+		"id": "tank",
+		"name": "Tanque Hover-Laser",
+		"hp": 1680.0,
+		"speed": 22.0,
+		"dps": 145.0,
+		"score": 680,
+		"scale": 1.32,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_tank.png",
+		"normal": "res://assets/sprites/vehicles/veh_tank_n.png",
+		"rim": Color(1.0, 0.28, 0.32, 0.82)
+	},
+	"mech_boss": {
+		"id": "mech_boss",
+		"name": "MECH COLOSSO DE ASSALTO",
+		"hp": 4200.0,
+		"speed": 19.0,
+		"dps": 220.0,
+		"score": 2500,
+		"scale": 1.56,
+		"boss": true,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_mech_boss.png",
+		"normal": "res://assets/sprites/vehicles/veh_mech_boss_n.png",
+		"rim": Color(1.0, 0.22, 0.18, 0.96)
+	},
 }
 
-# 10 structured PvZ waves for Stage 1 (with mid huge wave #5 and final boss wave #10)
 const STAGE1_WAVES := [
-	{"delay": 10.0, "huge": false, "boss": false, "spawns": ["trooper"]},
-	{"delay": 14.0, "huge": false, "boss": false, "spawns": ["trooper", "trooper"]},
-	{"delay": 15.0, "huge": false, "boss": false, "spawns": ["trooper", "heavy", "trooper"]},
-	{"delay": 15.0, "huge": false, "boss": false, "spawns": ["trooper", "droid", "heavy"]},
-	{"delay": 17.0, "huge": true, "boss": false, "label": "UMA GRANDE ONDA DE ALIENÍGENAS ESTÁ CHEGANDO!", "spawns": ["trooper", "heavy", "trooper", "droid", "bounty", "trooper"]},
-	{"delay": 16.0, "huge": false, "boss": false, "spawns": ["heavy", "droid", "trooper", "bounty"]},
-	{"delay": 15.0, "huge": false, "boss": false, "spawns": ["bounty", "trooper", "heavy", "droid", "heavy"]},
-	{"delay": 15.0, "huge": false, "boss": false, "spawns": ["droid", "bounty", "heavy", "trooper", "droid"]},
-	{"delay": 16.0, "huge": false, "boss": false, "spawns": ["bounty", "heavy", "bounty", "droid", "trooper", "heavy"]},
-	{"delay": 18.0, "huge": true, "boss": true, "label": "ONDA FINAL! LORDE SOMBRIO DAS GALÁXIAS DETECTADO!", "spawns": ["trooper", "heavy", "bounty", "droid", "overlord", "heavy", "trooper", "bounty"]},
+	{"delay": 10.0, "huge": false, "boss": false, "air": "", "spawns": ["trooper"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "", "spawns": ["trooper", "trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "", "spawns": ["trooper", "heavy", "trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "", "spawns": ["trooper", "droid", "heavy"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "", "label": "UMA GRANDE ONDA DE ALIENÍGENAS ESTÁ CHEGANDO!", "spawns": ["trooper", "heavy", "trooper", "droid", "bounty", "trooper"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "", "spawns": ["heavy", "droid", "trooper", "bounty"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "", "spawns": ["bounty", "trooper", "heavy", "droid", "heavy"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "", "spawns": ["droid", "bounty", "heavy", "trooper", "droid"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "", "spawns": ["bounty", "heavy", "bounty", "droid", "trooper", "heavy"]},
+	{"delay": 18.0, "huge": true, "boss": true, "air": "", "label": "ONDA FINAL! LORDE SOMBRIO DAS GALÁXIAS DETECTADO!", "spawns": ["trooper", "heavy", "bounty", "droid", "overlord", "heavy", "trooper", "bounty"]},
+]
+
+# STAGE 2: Combined Arms — Infantry + Ground Vehicles + Helicopters w/ Paratroopers + Bombing Spaceships + Hadouken Comet Ship-Crash!
+const STAGE2_WAVES := [
+	{"delay": 9.0, "huge": false, "boss": false, "air": "supply_drop", "spawns": ["trooper", "trooper"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "helicopter", "label": "HELICÓPTERO INIMIGO! PARAQUEDISTAS SALTANDO!", "spawns": ["trooper", "heavy", "droid"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_comet_crash", "label": "NAVE INIMIGA DETECTADA! COMETA HADOUKEN EM ROTA DE COLISÃO!", "spawns": ["walker", "trooper", "heavy"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "bomber", "spawns": ["droid", "walker", "bounty", "trooper"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "helicopter", "label": "GRANDE ONDA COMBINADA — TANQUES E PARAQUEDISTAS!", "spawns": ["tank", "trooper", "heavy", "walker", "droid", "bounty"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_comet_crash", "label": "CRUZADOR INIMIGO SOBREVOANDO — IMPACTO HADOUKEN IMINENTE!", "spawns": ["walker", "bounty", "droid", "heavy"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "bomber", "spawns": ["tank", "walker", "droid", "heavy", "bounty"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "helicopter", "spawns": ["bounty", "tank", "droid", "walker", "trooper"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_comet_crash", "spawns": ["tank", "walker", "bounty", "droid", "heavy"]},
+	{"delay": 18.0, "huge": true, "boss": true, "air": "bomber", "label": "ONDA FINAL FASE 2 — MECH COLOSSO DE ASSALTO + FROTA AÉREA!", "spawns": ["walker", "tank", "bounty", "mech_boss", "droid", "heavy", "walker"]},
 ]
 
 
 func _ready() -> void:
 	load_save()
+
+
+func get_stage_waves() -> Array:
+	return STAGE2_WAVES if current_stage == 2 else STAGE1_WAVES
 
 
 func get_difficulty_mult() -> float:
@@ -246,16 +358,23 @@ func get_difficulty_mult() -> float:
 			return 1.0
 
 
+func _grid_cfg() -> Dictionary:
+	return STAGE_GRIDS.get(current_stage, STAGE_GRIDS[1])
+
+
 func row_edge_y(r_edge: float) -> float:
+	var cfg := _grid_cfg()
 	var t := clampf(r_edge / float(ROWS), 0.0, 1.0)
-	var tp := (t * PERSPECTIVE_K) / (1.0 + t * (PERSPECTIVE_K - 1.0))
-	return lerpf(LAWN_TOP_Y, LAWN_BOT_Y, tp)
+	var k := float(cfg["k"])
+	var tp := (t * k) / (1.0 + t * (k - 1.0))
+	return lerpf(float(cfg["top_y"]), float(cfg["bot_y"]), tp)
 
 
 func y_to_x_bounds(y: float) -> Vector2:
-	var u := clampf((y - LAWN_TOP_Y) / (LAWN_BOT_Y - LAWN_TOP_Y), 0.0, 1.0)
-	var xl := lerpf(LAWN_TOP_XL, LAWN_BOT_XL, u)
-	var xr := lerpf(LAWN_TOP_XR, LAWN_BOT_XR, u)
+	var cfg := _grid_cfg()
+	var u := clampf((y - float(cfg["top_y"])) / (float(cfg["bot_y"]) - float(cfg["top_y"])), 0.0, 1.0)
+	var xl := lerpf(float(cfg["top_xl"]), float(cfg["bot_xl"]), u)
+	var xr := lerpf(float(cfg["top_xr"]), float(cfg["bot_xr"]), u)
 	return Vector2(xl, xr)
 
 
@@ -264,7 +383,7 @@ func row_center_y(row: int) -> float:
 
 
 func row_depth_scale(row: int) -> float:
-	return lerpf(0.84, 1.15, (float(row) + 0.5) / float(ROWS))
+	return lerpf(0.82, 1.14, (float(row) + 0.5) / float(ROWS))
 
 
 func cell_quad(row: int, col: int) -> PackedVector2Array:
@@ -290,7 +409,8 @@ func cell_to_world(row: int, col: int) -> Vector2:
 
 
 func world_to_cell(pos: Vector2) -> Vector2i:
-	if pos.y < LAWN_TOP_Y or pos.y > LAWN_BOT_Y:
+	var cfg := _grid_cfg()
+	if pos.y < float(cfg["top_y"]) or pos.y > float(cfg["bot_y"]):
 		return Vector2i(-1, -1)
 	var row := -1
 	for r in range(ROWS):
@@ -322,6 +442,7 @@ func load_save() -> void:
 	if typeof(parsed) == TYPE_DICTIONARY:
 		best_score = int(parsed.get("best_score", 0))
 		stage1_cleared = bool(parsed.get("stage1_cleared", false))
+		stage2_cleared = bool(parsed.get("stage2_cleared", false))
 		campaign_stage = int(parsed.get("campaign_stage", 1))
 		menu_theme_pref = str(parsed.get("menu_theme_pref", "AUTO"))
 		difficulty = str(parsed.get("difficulty", "NORMAL"))
@@ -331,6 +452,7 @@ func save_progress() -> void:
 	var data := {
 		"best_score": best_score,
 		"stage1_cleared": stage1_cleared,
+		"stage2_cleared": stage2_cleared,
 		"campaign_stage": campaign_stage,
 		"menu_theme_pref": menu_theme_pref,
 		"difficulty": difficulty,
