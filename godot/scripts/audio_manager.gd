@@ -1,6 +1,7 @@
 extends Node
 
 var bgm_player: AudioStreamPlayer
+var voice_player: AudioStreamPlayer
 var sfx_pool: Array[AudioStreamPlayer] = []
 var current_bgm: String = ""
 var streams: Dictionary = {}
@@ -9,6 +10,8 @@ const AUDIO_FILES := {
 	"bgm_title": "res://assets/audio/bgm_title.wav",
 	"bgm_stage1": "res://assets/audio/bgm_stage1.wav",
 	"bgm_boss": "res://assets/audio/bgm_boss.wav",
+	"intro_narration": "res://assets/audio/intro_narration.wav",
+	"hadouken_narration": "res://assets/audio/hadouken_intro_narration.wav",
 	"plant": "res://assets/audio/sfx_plant.wav",
 	"sun": "res://assets/audio/sfx_sun_collect.wav",
 	"pea": "res://assets/audio/sfx_pea_shot.wav",
@@ -31,6 +34,10 @@ func _ready() -> void:
 	bgm_player.volume_db = -8.0
 	add_child(bgm_player)
 	bgm_player.finished.connect(_on_bgm_finished)
+
+	voice_player = AudioStreamPlayer.new()
+	voice_player.volume_db = -1.5
+	add_child(voice_player)
 
 	for i in range(12):
 		var p := AudioStreamPlayer.new()
@@ -79,10 +86,25 @@ func play_sfx(key: String, vol_db: float = -4.0, pitch_var: float = 0.06) -> voi
 			return
 
 
+func play_voice(key: String) -> void:
+	if GameData.muted or not streams.has(key):
+		return
+	voice_player.stop()
+	voice_player.stream = streams[key]
+	voice_player.volume_db = -1.0
+	voice_player.play()
+
+
+func stop_voice() -> void:
+	if voice_player:
+		voice_player.stop()
+
+
 func toggle_mute() -> bool:
 	GameData.muted = not GameData.muted
 	if GameData.muted:
 		bgm_player.stop()
+		voice_player.stop()
 	elif current_bgm != "":
 		play_bgm(current_bgm)
 	return GameData.muted

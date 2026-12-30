@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798657247|3481324';
+const CACHE_VERSION = '1798662167|3411526';
 /** @type {string} */
 const CACHE_PREFIX = 'Plantas vs. Alie-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;

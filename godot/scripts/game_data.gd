@@ -25,22 +25,25 @@ const CELL_H := 98.0
 var difficulty: String = "NORMAL" # NORMAL, VETERANO, GALACTICO
 var best_score: int = 0
 var stage1_cleared: bool = false
+var campaign_stage: int = 1 # 1..3 uses M1 Crypt, 4+ uses M2 Holographic Crypt
+var menu_theme_pref: String = "AUTO" # AUTO, M1, M2
+var game_mode: String = "ADVENTURE" # ADVENTURE, SURVIVAL, MINIGAME
 var muted: bool = false
 
 const PLANTS := {
 	"solaris": {
 		"id": "solaris",
-		"name": "Lanterna Solar",
-		"short": "Solaris",
+		"name": "Super Girassol Hadouken",
+		"short": "S. Girassol",
 		"cost": 50,
 		"cooldown": 6.5,
-		"hp": 300.0,
+		"hp": 320.0,
 		"role": "sun",
-		"interval": 11.5,
+		"interval": 11.0,
 		"texture": "res://assets/sprites/plants/plant_solaris.png",
 		"normal": "res://assets/sprites/plants/plant_solaris_n.png",
-		"accent": Color(1.0, 0.85, 0.35),
-		"desc": "Gera +25 Energia Solar periodicamente."
+		"accent": Color(0.28, 0.86, 1.0),
+		"desc": "Carregado pelo Cometa Hadouken! Gera +25 Energia Azul."
 	},
 	"disparadora": {
 		"id": "disparadora",
@@ -303,6 +306,12 @@ func world_to_cell(pos: Vector2) -> Vector2i:
 	return Vector2i(col, row)
 
 
+func get_active_menu_theme() -> String:
+	if menu_theme_pref == "M1" or menu_theme_pref == "M2":
+		return menu_theme_pref
+	return "M2" if campaign_stage >= 4 else "M1"
+
+
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
@@ -313,6 +322,8 @@ func load_save() -> void:
 	if typeof(parsed) == TYPE_DICTIONARY:
 		best_score = int(parsed.get("best_score", 0))
 		stage1_cleared = bool(parsed.get("stage1_cleared", false))
+		campaign_stage = int(parsed.get("campaign_stage", 1))
+		menu_theme_pref = str(parsed.get("menu_theme_pref", "AUTO"))
 		difficulty = str(parsed.get("difficulty", "NORMAL"))
 
 
@@ -320,6 +331,8 @@ func save_progress() -> void:
 	var data := {
 		"best_score": best_score,
 		"stage1_cleared": stage1_cleared,
+		"campaign_stage": campaign_stage,
+		"menu_theme_pref": menu_theme_pref,
 		"difficulty": difficulty,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
