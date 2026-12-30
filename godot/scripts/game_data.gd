@@ -11,18 +11,18 @@ const COLS := 9
 const STAGE_GRIDS := {
 	1: {"top_y": 488.0, "bot_y": 979.0, "top_xl": 511.0, "top_xr": 1413.0, "bot_xl": 178.0, "bot_xr": 1743.0, "k": 0.68},
 	2: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
+	3: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 }
 
-const GRID_LEFT := 340.0
-const GRID_TOP := 488.0
-const CELL_W := 134.0
-const CELL_H := 98.0
+const STAGE3_WATER_ROWS := [1, 3]
 
-var current_stage: int = 1 # 1 = Posto dos Sóis Gêmeos, 2 = Tempestade Orbital (Terra + Veículos + Ar)
+var current_stage: int = 1 # 1 = Sóis Gêmeos, 2 = Tempestade Orbital, 3 = Base Oceânica Orbital
 var difficulty: String = "NORMAL" # NORMAL, VETERANO, GALACTICO
 var best_score: int = 0
 var stage1_cleared: bool = false
 var stage2_cleared: bool = false
+var stage3_cleared: bool = false
+var auto_comet: bool = false
 var campaign_stage: int = 1
 var menu_theme_pref: String = "AUTO" # AUTO, M1, M2
 var game_mode: String = "ADVENTURE" # ADVENTURE, SURVIVAL, MINIGAME
@@ -167,6 +167,29 @@ const PLANTS := {
 		"accent": Color(1.0, 0.36, 0.24),
 		"desc": "Explosão instantânea 3×3 que pulveriza tropas e tanques!"
 	},
+	"aqua": {
+		"id": "aqua",
+		"name": "Guardião Oceânico",
+		"short": "Aqua 4K",
+		"cost": 125,
+		"cooldown": 6.5,
+		"hp": 460.0,
+		"role": "shooter",
+		"interval": 1.38,
+		"damage": 30.0,
+		"proj_type": "ice",
+		"anti_air": false,
+		"aquatic": true,
+		"evolutions": [
+			{"name": "Medusa Bioluminescente", "tex": "res://assets/sprites/plants/plant_aqua.png", "norm": "res://assets/sprites/plants/plant_aqua_n.png", "hp_mult": 1.0, "dmg_mult": 1.0, "shots": 1, "aa": false},
+			{"name": "Flor-Plasma Aquática ★2", "tex": "res://assets/sprites/plants/plant_aqua_lv2.png", "norm": "res://assets/sprites/plants/plant_aqua_lv2_n.png", "hp_mult": 1.6, "dmg_mult": 1.4, "shots": 2, "aa": true},
+			{"name": "Tartaruga Criogênica ★3", "tex": "res://assets/sprites/plants/plant_aqua_lv3.png", "norm": "res://assets/sprites/plants/plant_aqua_lv3_n.png", "hp_mult": 2.8, "dmg_mult": 1.85, "shots": 3, "aa": true},
+		],
+		"texture": "res://assets/sprites/plants/plant_aqua.png",
+		"normal": "res://assets/sprites/plants/plant_aqua_n.png",
+		"accent": Color(0.18, 0.96, 0.98),
+		"desc": "Defensor Aquático 4K! +35% dano nos canais de água e evolui 3×!"
+	},
 	"canhao_plasma": {
 		"id": "canhao_plasma",
 		"name": "Canhão de Plasma",
@@ -192,6 +215,7 @@ const PLANT_ORDER := [
 	"muralha",
 	"crioflor",
 	"serpente",
+	"aqua",
 	"carnivora",
 	"cereja_nova",
 	"canhao_plasma",
@@ -310,6 +334,51 @@ const ALIENS := {
 		"normal": "res://assets/sprites/vehicles/veh_mech_boss_n.png",
 		"rim": Color(1.0, 0.22, 0.18, 0.96)
 	},
+	"aqua_raider": {
+		"id": "aqua_raider",
+		"name": "Caçador Abissal",
+		"hp": 440.0,
+		"speed": 48.0,
+		"dps": 92.0,
+		"score": 260,
+		"scale": 1.08,
+		"boss": false,
+		"vehicle": false,
+		"aquatic": true,
+		"texture": "res://assets/sprites/aliens/alien_aqua_raider.png",
+		"normal": "res://assets/sprites/aliens/alien_aqua_raider_n.png",
+		"rim": Color(0.22, 0.96, 1.0, 0.80)
+	},
+	"aqua_armored": {
+		"id": "aqua_armored",
+		"name": "Trilobita Blindado",
+		"hp": 1150.0,
+		"speed": 26.0,
+		"dps": 118.0,
+		"score": 450,
+		"scale": 1.24,
+		"boss": false,
+		"vehicle": false,
+		"aquatic": true,
+		"texture": "res://assets/sprites/aliens/alien_aqua_armored.png",
+		"normal": "res://assets/sprites/aliens/alien_aqua_armored_n.png",
+		"rim": Color(0.32, 0.88, 1.0, 0.84)
+	},
+	"aqua_boss": {
+		"id": "aqua_boss",
+		"name": "LEVIATÃ CRUSTÁCEO SUPREMO",
+		"hp": 5200.0,
+		"speed": 20.0,
+		"dps": 240.0,
+		"score": 3200,
+		"scale": 1.62,
+		"boss": true,
+		"vehicle": false,
+		"aquatic": true,
+		"texture": "res://assets/sprites/aliens/alien_aqua_boss.png",
+		"normal": "res://assets/sprites/aliens/alien_aqua_boss_n.png",
+		"rim": Color(0.24, 0.94, 1.0, 0.96)
+	},
 }
 
 const STAGE1_WAVES := [
@@ -340,11 +409,32 @@ const STAGE2_WAVES := [
 ]
 
 
+# STAGE 3: Orbital Ocean Aquatic Outpost (Land + 2 Glowing Water Canals + Amphibious Beasts + Ice Crystal Warships!)
+const STAGE3_WAVES := [
+	{"delay": 9.0, "huge": false, "boss": false, "air": "supply_drop", "spawns": ["aqua_raider", "trooper"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "helicopter", "label": "INVASÃO ANFÍBIA — PARAQUEDISTAS & CAÇADORES ABISSAIS!", "spawns": ["aqua_raider", "heavy", "aqua_armored"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_ice_crash", "label": "NAVE DE CRISTAL ORBITAL! COMETA HADOUKEN EM ROTA!", "spawns": ["aqua_armored", "walker", "aqua_raider"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "bomber", "spawns": ["droid", "aqua_armored", "bounty", "aqua_raider"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "helicopter", "label": "GRANDE ONDA OCEÂNICA — MONSTROS MARINHOS & BLINDADOS!", "spawns": ["tank", "aqua_armored", "aqua_raider", "walker", "heavy", "aqua_raider"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_ice_crash", "spawns": ["aqua_armored", "bounty", "droid", "tank"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "bomber", "spawns": ["aqua_raider", "tank", "aqua_armored", "walker", "bounty"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "helicopter", "spawns": ["tank", "aqua_armored", "droid", "aqua_raider", "heavy"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_ice_crash", "spawns": ["tank", "walker", "aqua_armored", "bounty", "aqua_raider"]},
+	{"delay": 18.0, "huge": true, "boss": true, "air": "ship_ice_crash", "label": "ONDA FINAL FASE 3 — LEVIATÃ CRUSTÁCEO SUPREMO!", "spawns": ["aqua_armored", "tank", "aqua_boss", "walker", "aqua_raider", "bounty"]},
+]
+
+
 func _ready() -> void:
 	load_save()
 
 
+func is_water_row(row: int) -> bool:
+	return current_stage == 3 and (row in STAGE3_WATER_ROWS)
+
+
 func get_stage_waves() -> Array:
+	if current_stage == 3:
+		return STAGE3_WAVES
 	return STAGE2_WAVES if current_stage == 2 else STAGE1_WAVES
 
 
@@ -429,7 +519,7 @@ func world_to_cell(pos: Vector2) -> Vector2i:
 func get_active_menu_theme() -> String:
 	if menu_theme_pref == "M1" or menu_theme_pref == "M2":
 		return menu_theme_pref
-	return "M2" if campaign_stage >= 4 else "M1"
+	return "M2" if (campaign_stage >= 3 or current_stage >= 3) else "M1"
 
 
 func load_save() -> void:
@@ -443,6 +533,8 @@ func load_save() -> void:
 		best_score = int(parsed.get("best_score", 0))
 		stage1_cleared = bool(parsed.get("stage1_cleared", false))
 		stage2_cleared = bool(parsed.get("stage2_cleared", false))
+		stage3_cleared = bool(parsed.get("stage3_cleared", false))
+		auto_comet = bool(parsed.get("auto_comet", false))
 		campaign_stage = int(parsed.get("campaign_stage", 1))
 		menu_theme_pref = str(parsed.get("menu_theme_pref", "AUTO"))
 		difficulty = str(parsed.get("difficulty", "NORMAL"))
@@ -453,6 +545,8 @@ func save_progress() -> void:
 		"best_score": best_score,
 		"stage1_cleared": stage1_cleared,
 		"stage2_cleared": stage2_cleared,
+		"stage3_cleared": stage3_cleared,
+		"auto_comet": auto_comet,
 		"campaign_stage": campaign_stage,
 		"menu_theme_pref": menu_theme_pref,
 		"difficulty": difficulty,

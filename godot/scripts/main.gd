@@ -15,6 +15,8 @@ var sun_energy: int = 150
 var selected_plant: String = ""
 var shovel_mode: bool = false
 var evolve_mode: bool = false
+var mega_charge: float = 0.0 # 0..100% interactive Mega Hadouken Comet bar!
+var slowmo_timer: float = 0.0 # Dramatic cinema slow-motion during Mega Hadouken impact
 var hover_cell: Vector2i = Vector2i(-1, -1)
 
 var wave_index: int = 0
@@ -53,17 +55,19 @@ var font_ui: Font
 var shader_25d: Shader
 var shader_atmo: Shader
 var shader_vine: Shader
+var shader_ocean: Shader
 
-# Vine animated title state (15 frames growing out of desert sand -> fluorescent neon green pulse!)
+# Vine animated title state (25 progressive frames growing slowly out of desert sand -> fluorescent neon green pulse!)
 var vine_frames: Array[Texture2D] = []
 var vine_rect: TextureRect
 var vine_mat: ShaderMaterial
 var vine_anim_time: float = 0.0
-const VINE_GROW_DUR := 2.75
+const VINE_GROW_DUR := 6.0
 
 # Layer nodes
 var bg_layer: Node2D
 var arena_sprite: Sprite2D
+var water_canal_polys: Array[Polygon2D] = []
 var atmo_rect: ColorRect
 var grid_overlay: Node2D
 var world_layer: Node2D
@@ -75,6 +79,7 @@ var splash_panel: Control
 var intro_panel: Control
 var title_panel: Control
 var menu_panel: Control
+var stage_select_panel: Control
 var hud_panel: Control
 var modal_panel: Control
 var almanac_panel: Control
@@ -93,6 +98,8 @@ var menu_buttons_root: Control
 var menu_theme_badge: Button
 var menu_stage_badge: Button
 var btn_evolve: Button
+var btn_mega: Button
+var btn_auto: Button
 
 # HUD Refs
 var lbl_sun: Label
@@ -116,6 +123,7 @@ func _ready() -> void:
 	shader_25d = load("res://shaders/cinematic_25d.gdshader")
 	shader_atmo = load("res://shaders/arena_atmosphere.gdshader")
 	shader_vine = load("res://shaders/vine_neon.gdshader")
+	shader_ocean = load("res://shaders/ocean_canal.gdshader")
 	if ResourceLoader.exists("res://assets/fonts/AGENCYB.TTF"):
 		font_display = load("res://assets/fonts/AGENCYB.TTF")
 	else:
@@ -130,6 +138,7 @@ func _ready() -> void:
 	_build_intro_ui()
 	_build_title_ui()
 	_build_menu_ui()
+	_build_stage_select_ui()
 	_build_hud_ui()
 	_build_modal_ui()
 	_build_almanac_ui()
@@ -141,104 +150,112 @@ func _ready() -> void:
 
 func _run_qa_capture() -> void:
 	var out_dir := "C:/Users/DIM/.gemini/antigravity/brain/cac90f99-dda1-4e63-af63-d93d63252e3c/"
-	# 1. Intro Act 1 live frame
-	_enter_intro()
-	intro_time = 2.2
-	_update_intro_visuals(0.0)
-	for _i in range(4):
-		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v11_intro_act1.png")
 
-	# 2A. Light Title Screen with animated Desert Vine mid-growth
+	# 1. New 25-frame slow Desert Vine mid-formation ("INICIAR AVEN...")
 	_enter_title()
-	vine_anim_time = 1.65
+	vine_anim_time = 3.15
 	_update_title_vine(0.0)
-	for _i in range(3):
-		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v12_title_vine_grow.png")
-
-	# 2B. Light Title Screen with Desert Vine fully grown & pulsing fluorescent neon green!
-	vine_anim_time = 4.2
-	_update_title_vine(0.0)
-	for _i in range(3):
-		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v12_title_vine_neon.png")
-
-	# 3. Secondary Menu M1 (Stone & Steel Crypt)
-	GameData.menu_theme_pref = "M1"
-	_enter_menu()
 	for _i in range(4):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v11_menu_m1.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v13_title_vine_mid.png")
 
-	# 4. Secondary Menu M2 (Holographic Crypt)
-	GameData.menu_theme_pref = "M2"
-	_refresh_menu_layout()
+	# 2. New 25-frame slow Desert Vine fully bloomed pulsing fluorescent neon green
+	vine_anim_time = 7.4
+	_update_title_vine(0.0)
 	for _i in range(4):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v11_menu_m2.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v13_title_vine_final.png")
 
-	# 5. Live Gameplay STAGE 2 with 3-Stage Evolutions, 4K Animal, Vehicles, Helicopter+Parachutes & Hadouken Comet crashing Enemy Ship on fire!
+	# 3. Visual 4K Stage Selector Modal over Holographic Crypt M2!
 	GameData.menu_theme_pref = "AUTO"
+	GameData.current_stage = 3
+	GameData.stage1_cleared = true
+	GameData.stage2_cleared = true
+	_enter_menu()
+	_open_stage_selector()
+	for _i in range(4):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v13_stage_selector_m2.png")
+	stage_select_panel.visible = false
+
+	# 4. Live Gameplay STAGE 3 (Orbital Ocean Outpost):
+	#    2 animated water canals, Aqua Guard Lv3, Cosmic Serpent Lv3, Super Sunflower,
+	#    Marine Monsters + Leviathan Boss, smoking damaged Tank (<50% HP),
+	#    4K Parachutes with 100% transparent cords, Ice Warship struck by Mega Hadouken,
+	#    MEGA 100% (H) & AUTO ON HUD!
 	GameData.game_mode = "ADVENTURE"
-	GameData.current_stage = 2
+	GameData.current_stage = 3
+	GameData.auto_comet = true
 	_start_stage1()
-	sun_energy = 2500
+	sun_energy = 3200
+	mega_charge = 100.0
 	_try_place_plant("solaris", 0, 0)
 	_try_evolve_plant(0, 0)
-	_try_evolve_plant(0, 0) # Lv3 Árvore Solar!
-	_try_place_plant("solaris", 2, 0) # Lv1 Super Girassol Hadouken!
-	_try_place_plant("disparadora", 1, 1)
+	_try_evolve_plant(0, 0) # Lv3 Solar Tree on land
+	_try_place_plant("aqua", 1, 1)
 	_try_evolve_plant(1, 1)
-	_try_evolve_plant(1, 1) # Lv3 Hidra Tripla!
-	_try_place_plant("serpente", 3, 1)
-	_try_evolve_plant(3, 1)
-	_try_evolve_plant(3, 1) # Lv3 Serpente Leviatã 4K!
-	_try_place_plant("crioflor", 4, 1)
-	_try_evolve_plant(4, 1) # Lv2 Torre Cristal!
-	_try_place_plant("muralha", 1, 3)
-	_try_evolve_plant(1, 3) # Lv2 Tartaruga!
-	_try_place_plant("muralha", 2, 3)
-	_try_evolve_plant(2, 3)
-	_try_evolve_plant(2, 3) # Lv3 Ent Colosso!
-	sun_energy = 325
+	_try_evolve_plant(1, 1) # Lv3 Cryo Turtle in Water Canal 1!
+	_try_place_plant("solaris", 2, 0) # Super Sunflower on middle land lane
+	_try_place_plant("serpente", 2, 1)
+	_try_evolve_plant(2, 1)
+	_try_evolve_plant(2, 1) # Lv3 Bioluminescent Leviathan AA
+	_try_place_plant("aqua", 3, 1)
+	_try_evolve_plant(3, 1) # Lv2 Aquatic Plasma Flower in Water Canal 3!
+	_try_place_plant("muralha", 1, 3) # Land wall on water -> glowing cyan energy buoy!
+	_try_place_plant("disparadora", 4, 1)
+	_try_evolve_plant(4, 1)
+	_try_evolve_plant(4, 1) # Lv3 Hydra on bottom land
+	sun_energy = 375
 	for k in cooldowns.keys():
 		cooldowns[k] = 0.0
-	_update_hud()
-	# Clear stacked test floating texts so QA combat frame is crystal clean!
 	floating_texts.clear()
-	# Ground troops + vehicles + Stage 2 Mech Boss
-	_spawn_alien("trooper", 0)
-	_spawn_alien("walker", 1)
+	_update_hud()
+
+	# Spawn Marine invaders + Damaged smoking Tank + Stage 3 Boss Leviathan
+	_spawn_alien("aqua_raider", 1)
 	_spawn_alien("tank", 2)
-	_spawn_alien("mech_boss", 3)
-	var xs := [1160.0, 1240.0, 1340.0, 1460.0]
+	_spawn_alien("aqua_armored", 3)
+	_spawn_alien("aqua_boss", 1)
+	var xs := [1120.0, 1210.0, 1295.0, 1455.0]
 	for idx in range(min(aliens.size(), xs.size())):
 		aliens[idx]["x"] = xs[idx]
 		aliens[idx]["node"].position.x = xs[idx]
-	# Helicopter + Real 4K Parachutes (Trooper + Droid) + Sci-Fi Warship struck by Giant Blue Hadouken Comet crashing on fire!
+	# Damage Tank below 50% so smoke + metallic sparks appear in QA shot!
+	if aliens.size() > 1:
+		aliens[1]["hp"] = float(aliens[1]["max_hp"]) * 0.35
+		aliens[1]["hp_bg"].visible = true
+		aliens[1]["hp_fill"].size.x = 84.0 * 0.35
+		_spawn_burst(Vector2(1210.0, float(aliens[1]["y"]) - 35.0), Color(0.18, 0.20, 0.24), 10)
+		_spawn_burst(Vector2(1210.0, float(aliens[1]["y"]) - 30.0), Color(1.0, 0.68, 0.16), 10)
+	# Water splashes around marine units in water lanes
+	_spawn_burst(Vector2(1120.0, GameData.row_center_y(1) + 18.0), Color(0.45, 0.96, 1.0), 14)
+	_spawn_burst(Vector2(1295.0, GameData.row_center_y(3) + 18.0), Color(0.45, 0.96, 1.0), 14)
+	_spawn_burst(Vector2(1455.0, GameData.row_center_y(1) + 22.0), Color(0.45, 0.96, 1.0), 18)
+
+	# Helicopter + Clean 4K Transparent-Cord Parachutes + Ice Warship struck by Mega Hadouken Comet!
 	_spawn_air_unit("helicopter", false)
-	air_units[0]["pos"] = Vector2(540.0, 225.0)
-	air_units[0]["node"].position = Vector2(540.0, 225.0)
-	_spawn_parachute("trooper", Vector2(690.0, 415.0), 1, 4)
-	_spawn_parachute("droid", Vector2(930.0, 430.0), 2, 5)
-	_spawn_air_unit("ship_cruiser", true)
-	air_units[1]["pos"] = Vector2(1380.0, 265.0)
-	air_units[1]["node"].position = Vector2(1380.0, 265.0)
+	air_units[0]["pos"] = Vector2(530.0, 224.0)
+	air_units[0]["node"].position = Vector2(530.0, 224.0)
+	_spawn_parachute("trooper", Vector2(705.0, 415.0), 0, 4)
+	_spawn_parachute("droid", Vector2(935.0, 435.0), 2, 5)
+	_spawn_air_unit("ship_ice", true)
+	air_units[1]["pos"] = Vector2(1385.0, 255.0)
+	air_units[1]["node"].position = Vector2(1385.0, 255.0)
 	air_units[1]["state"] = "crashing"
-	air_units[1]["sprite"].rotation_degrees = -22.0
+	air_units[1]["sprite"].rotation_degrees = -20.0
 	_spawn_comet_strike(air_units[1])
-	comet_strikes[0]["pos"] = Vector2(1420.0, 245.0)
-	_spawn_burst(Vector2(1365.0, 275.0), Color(0.28, 0.88, 1.0), 28, true)
-	_spawn_burst(Vector2(1385.0, 270.0), Color(1.0, 0.48, 0.14), 30, true)
-	_spawn_sun(Vector2(1070.0, 355.0), Vector2(840.0, 620.0), 25)
+	comet_strikes[0]["pos"] = Vector2(1435.0, 232.0)
+	_spawn_burst(Vector2(1375.0, 265.0), Color(0.28, 0.92, 1.0), 28, true)
+	_spawn_burst(Vector2(1395.0, 260.0), Color(1.0, 0.48, 0.14), 26, true)
+	_spawn_sun(Vector2(1070.0, 355.0), Vector2(850.0, 620.0), 25)
 	banner_box.visible = false
 	for _i in range(6):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v12_stage2_combat.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v13_stage3_ocean.png")
 
 	GameData.current_stage = 1
-	print("QA_V12_CAPTURES_OK")
+	GameData.auto_comet = false
+	print("QA_V13_CAPTURES_OK")
 	get_tree().quit()
 
 
@@ -257,6 +274,7 @@ func _preload_textures() -> void:
 		"res://assets/intro/pre_act3.png",
 		"res://assets/backgrounds/stage1_arena_4k.png",
 		"res://assets/backgrounds/stage2_arena_4k.png",
+		"res://assets/backgrounds/stage3_arena_4k.png",
 		"res://assets/sprites/props/prop_hover_mower.png",
 		"res://assets/sprites/props/prop_hover_mower_n.png",
 		"res://assets/sprites/props/prop_solar_orb.png",
@@ -268,6 +286,8 @@ func _preload_textures() -> void:
 		"res://assets/sprites/air/air_ship_bomber_n.png",
 		"res://assets/sprites/air/air_ship_cruiser.png",
 		"res://assets/sprites/air/air_ship_cruiser_n.png",
+		"res://assets/sprites/air/air_ship_ice.png",
+		"res://assets/sprites/air/air_ship_ice_n.png",
 	]
 	for p in GameData.PLANTS.values():
 		paths.append(p["texture"])
@@ -283,7 +303,7 @@ func _preload_textures() -> void:
 		if ResourceLoader.exists(path):
 			tex_cache[path] = load(path)
 	vine_frames.clear()
-	for fi in range(15):
+	for fi in range(25):
 		var vp := "res://assets/ui/start_vine/frame_%02d.png" % fi
 		if ResourceLoader.exists(vp):
 			vine_frames.append(load(vp))
@@ -323,6 +343,18 @@ func _build_layers() -> void:
 		arena_sprite.texture = arena_tex
 		arena_sprite.scale = Vector2(1920.0 / float(arena_tex.get_width()), 1080.0 / float(arena_tex.get_height()))
 	bg_layer.add_child(arena_sprite)
+
+	# 2 Animated Aquatic Water Canal Overlays for Stage 3 (Rows 1 and 3)
+	water_canal_polys.clear()
+	for _wi in range(2):
+		var wpoly := Polygon2D.new()
+		wpoly.visible = false
+		var wmat := ShaderMaterial.new()
+		wmat.shader = shader_ocean
+		wpoly.material = wmat
+		wpoly.uv = PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+		bg_layer.add_child(wpoly)
+		water_canal_polys.append(wpoly)
 
 	grid_overlay = Node2D.new()
 	grid_overlay.draw.connect(_draw_grid_overlay)
@@ -415,7 +447,7 @@ func _build_splash_ui() -> void:
 	vb.add_child(lbl)
 
 	var sub := Label.new()
-	sub.text = "UMA PRODUÇÃO CINEMATOGRÁFICA 4K • FASE 1"
+	sub.text = "UMA PRODUÇÃO CINEMATOGRÁFICA 4K • FASES 1 A 3"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.add_theme_color_override("font_color", Color(0.72, 0.86, 0.98))
@@ -619,14 +651,161 @@ func _build_menu_ui() -> void:
 	)
 	menu_panel.add_child(menu_theme_badge)
 
-	menu_stage_badge = _make_button("MAPA: FASE 1 — SÓIS GÊMEOS  •  IR P/ FASE 2", 480, 48, Color(0.06, 0.16, 0.24, 0.88), Color(0.32, 0.90, 1.0, 0.95), 17)
+	menu_stage_badge = _make_button("MAPA: FASE 1 — SÓIS GÊMEOS  •  TROCAR FASE", 520, 48, Color(0.06, 0.16, 0.24, 0.88), Color(0.32, 0.90, 1.0, 0.95), 17)
 	menu_stage_badge.position = Vector2(28, 76)
 	menu_stage_badge.pressed.connect(func():
 		AudioMgr.play_sfx("click")
-		GameData.current_stage = 2 if GameData.current_stage == 1 else 1
+		GameData.current_stage = (GameData.current_stage % 3) + 1
 		_refresh_menu_layout()
 	)
 	menu_panel.add_child(menu_stage_badge)
+
+
+func _build_stage_select_ui() -> void:
+	stage_select_panel = Control.new()
+	stage_select_panel.size = Vector2(1920, 1080)
+	stage_select_panel.visible = false
+	ui_layer.add_child(stage_select_panel)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.03, 0.06, 0.86)
+	dim.size = Vector2(1920, 1080)
+	stage_select_panel.add_child(dim)
+
+	var frame := PanelContainer.new()
+	frame.name = "StageFrame"
+	frame.position = Vector2(110, 130)
+	frame.size = Vector2(1700, 820)
+	frame.add_theme_stylebox_override("panel", _style_box(Color(0.04, 0.08, 0.15, 0.97), Color(0.32, 0.94, 1.0), 24, 3, 28, 24))
+	stage_select_panel.add_child(frame)
+
+	var vb := VBoxContainer.new()
+	vb.name = "StageBox"
+	vb.add_theme_constant_override("separation", 18)
+	frame.add_child(vb)
+
+
+func _open_stage_selector() -> void:
+	stage_select_panel.visible = true
+	var vb: VBoxContainer = stage_select_panel.find_child("StageBox", true, false)
+	for c in vb.get_children():
+		c.queue_free()
+
+	var top := HBoxContainer.new()
+	vb.add_child(top)
+
+	var ttl := Label.new()
+	ttl.text = "SELETOR DE FASES 4K — CAMPANHA GALÁCTICA DIMGAMES®"
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ttl.add_theme_font_override("font", font_display)
+	ttl.add_theme_font_size_override("font_size", 44)
+	ttl.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
+	top.add_child(ttl)
+
+	var b_close := _make_button("✕ VOLTAR", 170, 48, Color(0.30, 0.12, 0.14), Color(1.0, 0.44, 0.36), 20)
+	b_close.pressed.connect(func():
+		AudioMgr.play_sfx("click")
+		stage_select_panel.visible = false
+	)
+	top.add_child(b_close)
+
+	var sub_lbl := Label.new()
+	sub_lbl.text = "Escolha a frente de batalha abaixo. A partir da Fase 3, o Menu Cripta evolui automaticamente para o tema Holográfico M2!"
+	sub_lbl.add_theme_font_size_override("font_size", 20)
+	sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
+	vb.add_child(sub_lbl)
+
+	var cards_row := HBoxContainer.new()
+	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards_row.add_theme_constant_override("separation", 24)
+	vb.add_child(cards_row)
+
+	var stages := [
+		{
+			"num": 1,
+			"title": "FASE 1 — SÓIS GÊMEOS",
+			"desc": "Deserto cinematográfico clássico.\nSuper Girassol Hadouken, 5 tropas espaciais e o Chefe Lorde Sombrio.",
+			"tex": "res://assets/backgrounds/stage1_arena_4k.png",
+			"col": Color(1.0, 0.78, 0.32),
+			"cleared": GameData.stage1_cleared,
+		},
+		{
+			"num": 2,
+			"title": "FASE 2 — TEMPESTADE ORBITAL",
+			"desc": "Guerra Combinada Terra + Ar!\nVeículos blindados, Helicópteros com Paraquedistas 4K e Naves abatidas pelo Cometa.",
+			"tex": "res://assets/backgrounds/stage2_arena_4k.png",
+			"col": Color(0.45, 0.88, 1.0),
+			"cleared": GameData.stage2_cleared,
+		},
+		{
+			"num": 3,
+			"title": "FASE 3 — BASE OCEÂNICA ORBITAL",
+			"desc": "NOVO! 2 Canais Aquáticos animados!\nGuardião Oceânico 4K, Monstros Marinhos, Nave de Cristal e Chefe Leviatã Crustáceo!",
+			"tex": "res://assets/backgrounds/stage3_arena_4k.png",
+			"col": Color(0.24, 0.98, 0.86),
+			"cleared": GameData.stage3_cleared,
+		},
+	]
+
+	for st in stages:
+		var num: int = int(st["num"])
+		var col: Color = st["col"]
+		var is_sel: bool = (GameData.current_stage == num)
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(520, 560)
+		var border_col: Color = Color(1.0, 0.94, 0.42) if is_sel else col
+		card.add_theme_stylebox_override("panel", _style_box(Color(0.06, 0.10, 0.18, 0.96), border_col, 18, 4 if is_sel else 2, 16, 16))
+		cards_row.add_child(card)
+
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 12)
+		card.add_child(cv)
+
+		var thumb_frame := PanelContainer.new()
+		thumb_frame.add_theme_stylebox_override("panel", _style_box(Color(0.02, 0.04, 0.08), col, 12, 2, 4, 4))
+		cv.add_child(thumb_frame)
+
+		var thumb := TextureRect.new()
+		thumb.texture = _get_tex(st["tex"])
+		thumb.custom_minimum_size = Vector2(476, 268)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb_frame.add_child(thumb)
+
+		var badge_txt := "★ FASE CONCLUÍDA" if bool(st["cleared"]) else ("★ NOVA FASE v1.3!" if num == 3 else "DISPONÍVEL")
+		var blbl := Label.new()
+		blbl.text = badge_txt
+		blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		blbl.add_theme_font_size_override("font_size", 16)
+		blbl.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62) if bool(st["cleared"]) else col)
+		cv.add_child(blbl)
+
+		var st_title := Label.new()
+		st_title.text = st["title"]
+		st_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st_title.add_theme_font_override("font", font_display)
+		st_title.add_theme_font_size_override("font_size", 32)
+		st_title.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+		cv.add_child(st_title)
+
+		var st_desc := Label.new()
+		st_desc.text = st["desc"]
+		st_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		st_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
+		st_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		st_desc.add_theme_font_size_override("font_size", 17)
+		st_desc.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
+		cv.add_child(st_desc)
+
+		var b_play := _make_button("▶ JOGAR FASE %d" % num, 460, 58, Color(0.08, 0.34, 0.44), col, 24)
+		b_play.pressed.connect(func():
+			AudioMgr.play_sfx("click")
+			GameData.current_stage = num
+			stage_select_panel.visible = false
+			_start_mode("ADVENTURE")
+		)
+		cv.add_child(b_play)
 
 
 func _make_crypt_slot_button(label_txt: String, sub_txt: String, rect: Rect2, rot_deg: float, is_m2: bool, is_small: bool, callback: Callable) -> Button:
@@ -704,21 +883,24 @@ func _refresh_menu_layout() -> void:
 		menu_theme_badge.text = "CRIPTA M1: MONÓLITO JARDIM (Início → Meio)  •  VER M2"
 
 	var stage_sub := "Fase 1 — Posto dos Sóis Gêmeos"
-	if GameData.current_stage == 2:
+	if GameData.current_stage == 3:
+		stage_sub = "Fase 3 — Base Oceânica (Canais Aquáticos!)"
+		menu_stage_badge.text = "★ FASE 3: BASE OCEÂNICA (ÁGUA+AR) • TROCAR"
+	elif GameData.current_stage == 2:
 		stage_sub = "Fase 2 — Invasão Total (Terra, Veículos & Ar!)"
 		menu_stage_badge.text = "★ FASE 2: TEMPESTADE ORBITAL (TERRA+AR) • TROCAR"
 	else:
-		menu_stage_badge.text = "MAPA: FASE 1 — SÓIS GÊMEOS  •  ESCOLHER FASE 2"
+		menu_stage_badge.text = "MAPA: FASE 1 — SÓIS GÊMEOS  •  PRÓXIMA FASE"
 
 	var main_slots: Array
 	var base_slots: Array
 	if not is_m2:
 		# Exact coordinates calibrated over menu_m1_crypt.png
 		main_slots = [
-			{"txt": "AVENTURA — FASE %d" % GameData.current_stage, "sub": stage_sub, "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": func(): _start_mode("ADVENTURE")},
+			{"txt": "AVENTURA — FASES", "sub": stage_sub + " (Ver Mapa 4K)", "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": _open_stage_selector},
 			{"txt": "SOBREVIVÊNCIA", "sub": "Hordas Infinitas  •  Recorde: %d" % GameData.best_score, "rect": Rect2(1148, 376, 488, 102), "rot": -2.0, "cb": func(): _start_mode("SURVIVAL")},
 			{"txt": "MINI-JOGOS", "sub": "Chuva Hadouken 2× — Ação Acelerada", "rect": Rect2(1148, 514, 482, 98), "rot": 0.0, "cb": func(): _start_mode("MINIGAME")},
-			{"txt": "ALMANAQUE 4K", "sub": "8 Defensores (3 Evoluções) & Tropas/Veículos", "rect": Rect2(1148, 650, 476, 98), "rot": 2.0, "cb": _open_almanac},
+			{"txt": "ALMANAQUE 4K", "sub": "9 Defensores (3 Evoluções) & 11 Invasores", "rect": Rect2(1148, 650, 476, 98), "rot": 2.0, "cb": _open_almanac},
 		]
 		base_slots = [
 			{"txt": "OPÇÕES", "rect": Rect2(1042, 845, 174, 70), "rot": 3.0, "cb": _open_options},
@@ -728,10 +910,10 @@ func _refresh_menu_layout() -> void:
 	else:
 		# Exact coordinates calibrated over menu_m2_holo.png
 		main_slots = [
-			{"txt": "AVENTURA — FASE %d" % GameData.current_stage, "sub": stage_sub, "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": func(): _start_mode("ADVENTURE")},
+			{"txt": "AVENTURA — FASES", "sub": stage_sub + " (Ver Mapa 4K)", "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": _open_stage_selector},
 			{"txt": "SOBREVIVÊNCIA", "sub": "Hordas Infinitas  •  Recorde: %d" % GameData.best_score, "rect": Rect2(1196, 268, 514, 104), "rot": -2.8, "cb": func(): _start_mode("SURVIVAL")},
 			{"txt": "MINI-JOGOS", "sub": "Chuva Hadouken 2× — Ação Acelerada", "rect": Rect2(1208, 392, 490, 102), "rot": -1.4, "cb": func(): _start_mode("MINIGAME")},
-			{"txt": "ALMANAQUE 4K", "sub": "8 Defensores (3 Evoluções) & Tropas/Veículos", "rect": Rect2(1218, 516, 468, 94), "rot": 0.0, "cb": _open_almanac},
+			{"txt": "ALMANAQUE 4K", "sub": "9 Defensores (3 Evoluções) & 11 Invasores", "rect": Rect2(1218, 516, 468, 94), "rot": 0.0, "cb": _open_almanac},
 		]
 		base_slots = [
 			{"txt": "OPÇÕES", "rect": Rect2(1122, 866, 128, 62), "rot": 7.0, "cb": _open_options},
@@ -770,7 +952,7 @@ func _build_almanac_ui() -> void:
 	vb.add_child(top_row)
 
 	var ttl := Label.new()
-	ttl.text = "ALMANAQUE GALÁCTICO 4K — PLANTAS & INVASORES DA FASE 1"
+	ttl.text = "ALMANAQUE GALÁCTICO 4K — DEFENSORES, VEÍCULOS & MONSTROS"
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ttl.add_theme_font_override("font", font_display)
 	ttl.add_theme_font_size_override("font_size", 42)
@@ -794,7 +976,7 @@ func _build_almanac_ui() -> void:
 	scroll.add_child(content)
 
 	var h1 := Label.new()
-	h1.text = "PLANTAS DEFENSORAS (7)"
+	h1.text = "PLANTAS & GUARDIÕES DEFENSORES (9 — ATÉ 3 EVOLUÇÕES)"
 	h1.add_theme_font_override("font", font_display)
 	h1.add_theme_font_size_override("font_size", 30)
 	h1.add_theme_color_override("font_color", Color(0.42, 0.98, 0.62))
@@ -843,7 +1025,7 @@ func _build_almanac_ui() -> void:
 		tv.add_child(dl)
 
 	var h2 := Label.new()
-	h2.text = "INVASORES SPACE OPERA (5)"
+	h2.text = "INVASORES, VEÍCULOS & MONSTROS OCEÂNICOS (11)"
 	h2.add_theme_font_override("font", font_display)
 	h2.add_theme_font_size_override("font_size", 30)
 	h2.add_theme_color_override("font_color", Color(1.0, 0.45, 0.36))
@@ -855,7 +1037,7 @@ func _build_almanac_ui() -> void:
 	g_aliens.add_theme_constant_override("v_separation", 12)
 	content.add_child(g_aliens)
 
-	for aid in ["trooper", "heavy", "bounty", "droid", "overlord", "walker", "tank", "mech_boss"]:
+	for aid in ["trooper", "heavy", "bounty", "droid", "overlord", "walker", "tank", "mech_boss", "aqua_raider", "aqua_armored", "aqua_boss"]:
 		var a: Dictionary = GameData.ALIENS[aid]
 		var acard := PanelContainer.new()
 		acard.custom_minimum_size = Vector2(304, 240)
@@ -978,13 +1160,13 @@ func _build_hud_ui() -> void:
 	hud_panel.add_child(tray)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	hb.add_theme_constant_override("separation", 5)
 	tray.add_child(hb)
 
 	# Hadouken Blue Energy Counter Box
 	var sun_box := PanelContainer.new()
-	sun_box.custom_minimum_size = Vector2(130, 114)
-	sun_box.add_theme_stylebox_override("panel", _style_box(Color(0.04, 0.10, 0.18, 0.95), Color(0.28, 0.86, 1.0), 14, 2, 8, 6))
+	sun_box.custom_minimum_size = Vector2(110, 114)
+	sun_box.add_theme_stylebox_override("panel", _style_box(Color(0.04, 0.10, 0.18, 0.95), Color(0.28, 0.86, 1.0), 14, 2, 6, 6))
 	hb.add_child(sun_box)
 
 	var svb := VBoxContainer.new()
@@ -993,7 +1175,7 @@ func _build_hud_ui() -> void:
 
 	var s_icon := TextureRect.new()
 	s_icon.texture = _get_tex("res://assets/sprites/props/prop_solar_orb.png")
-	s_icon.custom_minimum_size = Vector2(58, 52)
+	s_icon.custom_minimum_size = Vector2(54, 50)
 	s_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	s_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	svb.add_child(s_icon)
@@ -1001,20 +1183,20 @@ func _build_hud_ui() -> void:
 	lbl_sun = Label.new()
 	lbl_sun.text = "150"
 	lbl_sun.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_sun.add_theme_font_size_override("font_size", 30)
+	lbl_sun.add_theme_font_size_override("font_size", 28)
 	lbl_sun.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 	svb.add_child(lbl_sun)
 
-	# 8 Plant & Animal Defender Cards
+	# 9 Plant, Animal & Aquatic Defender Cards (1-9)
 	for i in range(GameData.PLANT_ORDER.size()):
 		var pid: String = GameData.PLANT_ORDER[i]
 		var pdata: Dictionary = GameData.PLANTS[pid]
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(128, 114)
+		btn.custom_minimum_size = Vector2(106, 114)
 		btn.tooltip_text = "%s (%d ⚡)\n%s" % [pdata["name"], int(pdata["cost"]), pdata["desc"]]
-		btn.add_theme_stylebox_override("normal", _style_box(Color(0.09, 0.14, 0.22, 0.95), pdata["accent"], 12, 2, 6, 4))
-		btn.add_theme_stylebox_override("hover", _style_box(Color(0.15, 0.23, 0.34, 0.98), Color(1, 1, 1), 12, 2, 6, 4))
-		btn.add_theme_stylebox_override("pressed", _style_box(Color(0.18, 0.32, 0.28, 1.0), Color(1.0, 0.9, 0.35), 12, 3, 6, 4))
+		btn.add_theme_stylebox_override("normal", _style_box(Color(0.09, 0.14, 0.22, 0.95), pdata["accent"], 11, 2, 4, 4))
+		btn.add_theme_stylebox_override("hover", _style_box(Color(0.15, 0.23, 0.34, 0.98), Color(1, 1, 1), 11, 2, 4, 4))
+		btn.add_theme_stylebox_override("pressed", _style_box(Color(0.18, 0.32, 0.28, 1.0), Color(1.0, 0.9, 0.35), 11, 3, 4, 4))
 		btn.pressed.connect(_on_select_plant.bind(pid))
 		hb.add_child(btn)
 
@@ -1027,7 +1209,7 @@ func _build_hud_ui() -> void:
 
 		var picon := TextureRect.new()
 		picon.texture = _get_tex(pdata["texture"])
-		picon.custom_minimum_size = Vector2(58, 56)
+		picon.custom_minimum_size = Vector2(52, 52)
 		picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1036,7 +1218,7 @@ func _build_hud_ui() -> void:
 		var pname := Label.new()
 		pname.text = "%d.%s" % [i + 1, pdata["short"]]
 		pname.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pname.add_theme_font_size_override("font_size", 13)
+		pname.add_theme_font_size_override("font_size", 11)
 		pname.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
 		pname.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.add_child(pname)
@@ -1044,7 +1226,7 @@ func _build_hud_ui() -> void:
 		var pcost := Label.new()
 		pcost.text = "⚡%d" % int(pdata["cost"])
 		pcost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pcost.add_theme_font_size_override("font_size", 15)
+		pcost.add_theme_font_size_override("font_size", 14)
 		pcost.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 		pcost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.add_child(pcost)
@@ -1053,14 +1235,14 @@ func _build_hud_ui() -> void:
 		var cd_curtain := ColorRect.new()
 		cd_curtain.name = "Cooldown"
 		cd_curtain.color = Color(0.02, 0.04, 0.08, 0.58)
-		cd_curtain.size = Vector2(128, 0)
+		cd_curtain.size = Vector2(106, 0)
 		cd_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(cd_curtain)
 
 		# Selection glow border
 		var sel_rect := ReferenceRect.new()
 		sel_rect.name = "SelectedBorder"
-		sel_rect.size = Vector2(128, 114)
+		sel_rect.size = Vector2(106, 114)
 		sel_rect.border_color = Color(1.0, 0.92, 0.32, 1.0)
 		sel_rect.border_width = 4.0
 		sel_rect.editor_only = false
@@ -1071,14 +1253,31 @@ func _build_hud_ui() -> void:
 		card_buttons[pid] = btn
 
 	# Evolve 3-Stage button!
-	btn_evolve = _make_button("⬆ EVOLUIR\n(E) 125⚡", 112, 114, Color(0.14, 0.24, 0.10), Color(0.42, 0.98, 0.56), 15)
+	btn_evolve = _make_button("⬆ EVOLUIR\n(E) 125⚡", 96, 114, Color(0.14, 0.24, 0.10), Color(0.42, 0.98, 0.56), 13)
 	btn_evolve.pressed.connect(_toggle_evolve)
 	hb.add_child(btn_evolve)
 
+	# Interactive MEGA HADOUKEN Special Bar Button (0->100%, hotkey H)!
+	btn_mega = _make_button("☄ MEGA\n0% (H)", 114, 114, Color(0.05, 0.16, 0.28), Color(0.28, 0.88, 1.0), 14)
+	btn_mega.tooltip_text = "MEGA COMETA HADOUKEN (Tecla H)\nCarrega coletando cometas e abatendo inimigos. Quando 100%, dispara um Cometa Gigante GRATUITO em câmera lenta!"
+	btn_mega.pressed.connect(_trigger_mega_hadouken)
+	hb.add_child(btn_mega)
+
 	# Shovel button
-	btn_shovel = _make_button("⛏ PÁ\n(X)", 86, 114, Color(0.28, 0.14, 0.12), Color(0.96, 0.45, 0.36), 16)
+	btn_shovel = _make_button("⛏ PÁ\n(X)", 68, 114, Color(0.28, 0.14, 0.12), Color(0.96, 0.45, 0.36), 14)
 	btn_shovel.pressed.connect(_toggle_shovel)
 	hb.add_child(btn_shovel)
+
+	# Mobile-friendly Auto-Comet Toggle Button!
+	btn_auto = _make_button("🧲 AUTO\nOFF", 76, 114, Color(0.10, 0.16, 0.24), Color(0.48, 0.82, 0.98), 13)
+	btn_auto.tooltip_text = "Auto-Coleta de Cometas Hadouken (ideal para celular Android/iPhone!)"
+	btn_auto.pressed.connect(func():
+		AudioMgr.play_sfx("click", -4.0)
+		GameData.auto_comet = not GameData.auto_comet
+		GameData.save_progress()
+		_update_hud()
+	)
+	hb.add_child(btn_auto)
 
 	# Right utility panel (Score, Speed, Pause, Mute)
 	var util_vb := VBoxContainer.new()
@@ -1295,6 +1494,7 @@ func _enter_splash() -> void:
 	intro_panel.visible = false
 	title_panel.visible = false
 	menu_panel.visible = false
+	stage_select_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1315,6 +1515,7 @@ func _enter_intro() -> void:
 	intro_panel.visible = true
 	title_panel.visible = false
 	menu_panel.visible = false
+	stage_select_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1371,6 +1572,7 @@ func _enter_title() -> void:
 	intro_panel.visible = false
 	title_panel.visible = true
 	menu_panel.visible = false
+	stage_select_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1378,6 +1580,7 @@ func _enter_title() -> void:
 	ghost_sprite.visible = false
 	_update_title_vine(0.0)
 	AudioMgr.play_bgm("bgm_title")
+	AudioMgr.play_sfx("vine_grow", -2.0, 0.0)
 
 
 func _enter_menu() -> void:
@@ -1387,6 +1590,7 @@ func _enter_menu() -> void:
 	intro_panel.visible = false
 	title_panel.visible = false
 	menu_panel.visible = true
+	stage_select_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1414,6 +1618,7 @@ func _enter_pre_match_video() -> void:
 	intro_panel.visible = true
 	title_panel.visible = false
 	menu_panel.visible = false
+	stage_select_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1494,16 +1699,41 @@ func _clear_world() -> void:
 func _start_stage1() -> void:
 	_clear_world()
 	state = State.PLAYING
-	# Load correct 4K arena texture for Stage 1 or Stage 2!
-	var bg_path := "res://assets/backgrounds/stage2_arena_4k.png" if GameData.current_stage == 2 else "res://assets/backgrounds/stage1_arena_4k.png"
+	# Load correct 4K arena texture for Stage 1, 2 or 3!
+	var bg_path := "res://assets/backgrounds/stage1_arena_4k.png"
+	if GameData.current_stage == 2:
+		bg_path = "res://assets/backgrounds/stage2_arena_4k.png"
+	elif GameData.current_stage == 3:
+		bg_path = "res://assets/backgrounds/stage3_arena_4k.png"
 	var arena_tex := _get_tex(bg_path)
 	if arena_tex:
 		arena_sprite.texture = arena_tex
 		arena_sprite.scale = Vector2(1920.0 / float(arena_tex.get_width()), 1080.0 / float(arena_tex.get_height()))
+
+	# Update animated water canal overlays for Stage 3 (Rows 1 and 3)
+	for wi in range(water_canal_polys.size()):
+		var wpoly: Polygon2D = water_canal_polys[wi]
+		if GameData.current_stage == 3 and wi < GameData.STAGE3_WATER_ROWS.size():
+			var wrow: int = int(GameData.STAGE3_WATER_ROWS[wi])
+			var y0 := GameData.row_edge_y(float(wrow))
+			var y1 := GameData.row_edge_y(float(wrow + 1))
+			var b0 := GameData.y_to_x_bounds(y0)
+			var b1 := GameData.y_to_x_bounds(y1)
+			wpoly.polygon = PackedVector2Array([
+				Vector2(b0.x + 2.0, y0 + 2.0),
+				Vector2(b0.y - 2.0, y0 + 2.0),
+				Vector2(b1.y - 2.0, y1 - 2.0),
+				Vector2(b1.x + 2.0, y1 - 2.0),
+			])
+			wpoly.visible = true
+		else:
+			wpoly.visible = false
+
 	splash_panel.visible = false
 	intro_panel.visible = false
 	title_panel.visible = false
 	menu_panel.visible = false
+	stage_select_panel.visible = false
 	hud_panel.visible = true
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -1511,10 +1741,12 @@ func _start_stage1() -> void:
 	game_speed = 1.0
 	btn_speed.text = "1×"
 	score = 0
-	sun_energy = 250 if (GameData.game_mode == "MINIGAME" or GameData.current_stage == 2) else 150
+	sun_energy = 275 if GameData.current_stage == 3 else (250 if (GameData.game_mode == "MINIGAME" or GameData.current_stage == 2) else 150)
 	selected_plant = ""
 	shovel_mode = false
 	evolve_mode = false
+	mega_charge = 0.0
+	slowmo_timer = 0.0
 	wave_index = 0
 	wave_timer = 7.0
 	stage_elapsed = 0.0
@@ -1551,13 +1783,21 @@ func _start_stage1() -> void:
 		world_layer.add_child(m_node)
 		mowers.append({"row": r, "x": pos.x, "y": pos.y, "left_edge": b.x, "active": false, "spent": false, "node": m_node, "sprite": sp})
 
-	var mode_banner := "FASE 2 — TEMPESTADE ORBITAL: TERRA, VEÍCULOS & AR!" if GameData.current_stage == 2 else "FASE 1 — DEFENDA O POSTO DOS SÓIS GÊMEOS!"
+	var mode_banner := "FASE 1 — DEFENDA O POSTO DOS SÓIS GÊMEOS!"
+	var b_col := Color(0.48, 0.96, 0.65)
+	if GameData.current_stage == 2:
+		mode_banner = "FASE 2 — TEMPESTADE ORBITAL: TERRA, VEÍCULOS & AR!"
+		b_col = Color(0.45, 0.92, 1.0)
+	elif GameData.current_stage == 3:
+		mode_banner = "FASE 3 — BASE OCEÂNICA: CANAIS AQUÁTICOS & LEVIATÃ!"
+		b_col = Color(0.24, 0.98, 0.88)
 	if GameData.game_mode == "SURVIVAL":
 		mode_banner = "SOBREVIVÊNCIA INFINITA — RESISTA O MÁXIMO QUE PUDER!"
 	elif GameData.game_mode == "MINIGAME":
 		mode_banner = "MINI-JOGO: CHUVA HADOUKEN 2× — ENERGIA DOBRADA!"
-	_show_banner(mode_banner, Color(0.45, 0.92, 1.0) if GameData.current_stage == 2 else Color(0.48, 0.96, 0.65), 3.2)
-	AudioMgr.play_bgm("bgm_stage2" if GameData.current_stage == 2 else "bgm_stage1")
+	_show_banner(mode_banner, b_col, 3.2)
+	var bgm_key := "bgm_stage3" if GameData.current_stage == 3 else ("bgm_stage2" if GameData.current_stage == 2 else "bgm_stage1")
+	AudioMgr.play_bgm(bgm_key)
 	_update_hud()
 
 
@@ -1626,15 +1866,48 @@ func _toggle_shovel() -> void:
 func _toggle_pause() -> void:
 	if state == State.PLAYING:
 		state = State.PAUSED
+		var sname := "Fase 3 — Base Oceânica Orbital" if GameData.current_stage == 3 else ("Fase 2 — Tempestade Orbital" if GameData.current_stage == 2 else "Fase 1 — Posto dos Sóis Gêmeos")
 		_show_modal(
 			"JOGO PAUSADO",
-			"Fase 1 — Posto dos Sóis Gêmeos\nOnda atual: %d/%d  •  Pontos: %d" % [wave_index, GameData.STAGE1_WAVES.size(), score],
+			"%s\nOnda atual: %d/%d  •  Pontos: %d" % [sname, wave_index, GameData.get_stage_waves().size(), score],
 			Color(0.45, 0.85, 1.0),
 			true
 		)
 	elif state == State.PAUSED:
 		state = State.PLAYING
 		modal_panel.visible = false
+
+
+func _trigger_mega_hadouken() -> void:
+	if state != State.PLAYING:
+		return
+	if mega_charge < 100.0:
+		_spawn_floating_text("CARGA MEGA: %d%%" % int(mega_charge), Vector2(960.0, 210.0), Color(0.45, 0.92, 1.0))
+		return
+	mega_charge = 0.0
+	slowmo_timer = 0.42
+	AudioMgr.play_sfx("mega_hadouken", -1.0, 0.0)
+	screen_shake = 18.0
+	# Priority 1: Strike any flying enemy ship and crash it in flames!
+	for au in air_units:
+		if au["state"] == "flying" and au["kind"] != "helicopter":
+			_spawn_comet_strike(au)
+			_show_banner("☄ MEGA COMETA HADOUKEN! NAVE INIMIGA ALVO TRAVADO!", Color(0.28, 0.96, 1.0), 2.6)
+			_update_hud()
+			return
+	# Priority 2: Strike the strongest ground Boss / Tank / Alien with massive 3x3 blue shockwave!
+	var best_a: Dictionary = {}
+	var best_hp: float = -1.0
+	for a in aliens:
+		if float(a["hp"]) > best_hp:
+			best_hp = float(a["hp"])
+			best_a = a
+	var impact_pos := Vector2(1260.0, GameData.row_center_y(2))
+	if not best_a.is_empty():
+		impact_pos = Vector2(float(best_a["x"]), float(best_a["y"]))
+	_spawn_comet_strike_ground(impact_pos)
+	_show_banner("☄ MEGA HADOUKEN — IMPACTO ORBITAL GRATUITO!", Color(0.28, 0.96, 1.0), 2.6)
+	_update_hud()
 
 
 func _input(event: InputEvent) -> void:
@@ -1680,8 +1953,11 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_E:
 			_toggle_evolve()
 			return
+		if event.keycode == KEY_H:
+			_trigger_mega_hadouken()
+			return
 		var num_idx := -1
-		if event.keycode >= KEY_1 and event.keycode <= KEY_8:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			num_idx = event.keycode - KEY_1
 		if num_idx >= 0 and num_idx < GameData.PLANT_ORDER.size():
 			_on_select_plant(GameData.PLANT_ORDER[num_idx])
@@ -1743,6 +2019,7 @@ func _try_collect_sun(pos: Vector2) -> bool:
 			s["collected"] = true
 			sun_energy += int(s["value"])
 			score += 10
+			mega_charge = minf(100.0, mega_charge + 6.0)
 			AudioMgr.play_sfx("sun", -3.0, 0.08)
 			_spawn_floating_text("+%d ⚡" % int(s["value"]), s["pos"], Color(0.45, 0.94, 1.0))
 			_spawn_burst(s["pos"], Color(0.28, 0.86, 1.0), 12)
@@ -1950,6 +2227,11 @@ func _spawn_air_unit(kind: String, auto_comet: bool = false) -> void:
 		norm_path = "res://assets/sprites/air/air_ship_cruiser_n.png"
 		sc = 0.48
 		spd = 118.0
+	elif kind == "ship_ice":
+		tex_path = "res://assets/sprites/air/air_ship_ice.png"
+		norm_path = "res://assets/sprites/air/air_ship_ice_n.png"
+		sc = 0.48
+		spd = 116.0
 
 	var sp := Sprite2D.new()
 	sp.texture = _get_tex(tex_path)
@@ -2012,10 +2294,24 @@ func _spawn_comet_strike(target_ship: Dictionary) -> void:
 	comet_strikes.append({
 		"pos": s_pos,
 		"target_ship": target_ship,
+		"target_ground": Vector2.ZERO,
+		"is_ground": false,
 		"speed": 1150.0,
 		"done": false,
 	})
 	AudioMgr.play_sfx("ship_crash", -2.0, 0.03)
+
+
+func _spawn_comet_strike_ground(target_pos: Vector2) -> void:
+	var s_pos := Vector2(target_pos.x + 620.0, -110.0)
+	comet_strikes.append({
+		"pos": s_pos,
+		"target_ship": {},
+		"target_ground": target_pos,
+		"is_ground": true,
+		"speed": 1280.0,
+		"done": false,
+	})
 
 
 func _remove_plant_at(row: int, col: int) -> void:
@@ -2112,6 +2408,7 @@ func _spawn_alien(aid: String, row: int) -> void:
 		"hit_flash": 0.0,
 		"walk_phase": randf() * TAU,
 		"bite_cd": 0.0,
+		"fx_cd": 0.0,
 		"node": node,
 		"sprite": sp,
 		"base_scale": sc,
@@ -2120,6 +2417,9 @@ func _spawn_alien(aid: String, row: int) -> void:
 		"hp_fill": hp_fill,
 	}
 	aliens.append(obj)
+	if GameData.is_water_row(row):
+		AudioMgr.play_sfx("splash", -6.0, 0.08)
+		_spawn_burst(Vector2(start_pos.x - 40.0, start_pos.y + 18.0), Color(0.42, 0.96, 1.0), 12)
 	if obj["boss"]:
 		boss_active = obj
 		boss_bar_box.visible = true
@@ -2169,7 +2469,11 @@ func _process(delta: float) -> void:
 	if state != State.PLAYING:
 		return
 
-	var dt := delta * game_speed
+	var time_scale := game_speed
+	if slowmo_timer > 0.0:
+		slowmo_timer = maxf(0.0, slowmo_timer - delta)
+		time_scale *= 0.34
+	var dt := delta * time_scale
 	stage_elapsed += dt
 
 	# Screen shake decay
@@ -2238,13 +2542,18 @@ func _update_waves(dt: float) -> void:
 		if GameData.game_mode == "SURVIVAL" and wave_index >= waves.size():
 			wave_index += 1
 			var count := mini(14, 5 + wave_index / 2)
-			var pool := ["trooper", "heavy", "bounty", "droid", "walker", "tank"] if GameData.current_stage == 2 else ["trooper", "heavy", "bounty", "droid"]
+			var pool := ["trooper", "heavy", "bounty", "droid"]
+			if GameData.current_stage == 2:
+				pool = ["trooper", "heavy", "bounty", "droid", "walker", "tank"]
+			elif GameData.current_stage == 3:
+				pool = ["aqua_raider", "aqua_armored", "walker", "tank", "bounty", "droid"]
 			for idx in range(count):
-				var boss_id := "mech_boss" if GameData.current_stage == 2 else "overlord"
+				var boss_id := "aqua_boss" if GameData.current_stage == 3 else ("mech_boss" if GameData.current_stage == 2 else "overlord")
 				var aid: String = boss_id if (idx == count - 1 and wave_index % 5 == 0) else pool[randi() % pool.size()]
 				spawn_queue.append({"time": float(idx) * 0.9, "type": aid, "row": randi() % GameData.ROWS})
-			if GameData.current_stage == 2 and wave_index % 2 == 0:
-				_spawn_air_unit("helicopter" if wave_index % 4 == 0 else "ship_cruiser", wave_index % 4 != 0)
+			if GameData.current_stage >= 2 and wave_index % 2 == 0:
+				var ship_id := "ship_ice" if GameData.current_stage == 3 else "ship_cruiser"
+				_spawn_air_unit("helicopter" if wave_index % 4 == 0 else ship_id, wave_index % 4 != 0)
 			if wave_index % 5 == 0:
 				AudioMgr.play_sfx("wave_horn", -2.0, 0.02)
 				_show_banner("SOBREVIVÊNCIA — ONDA %d!" % wave_index, Color(1.0, 0.32, 0.25), 3.2)
@@ -2255,13 +2564,13 @@ func _update_waves(dt: float) -> void:
 		var spawns: Array = wdata["spawns"]
 		for idx in range(spawns.size()):
 			var aid: String = spawns[idx]
-			var row := 2 if (aid == "overlord" or aid == "mech_boss") else randi() % GameData.ROWS
+			var row := 2 if (aid == "overlord" or aid == "mech_boss") else (1 if aid == "aqua_boss" else randi() % GameData.ROWS)
 			spawn_queue.append({
 				"time": float(idx) * (0.95 if bool(wdata["huge"]) else 1.65),
 				"type": aid,
 				"row": row,
 			})
-		# Stage 2 Combined Arms Air Events!
+		# Stage 2 & Stage 3 Combined Arms Air Events!
 		var air_ev: String = str(wdata.get("air", ""))
 		if air_ev == "helicopter":
 			_spawn_air_unit("helicopter", false)
@@ -2269,6 +2578,8 @@ func _update_waves(dt: float) -> void:
 			_spawn_air_unit("ship_bomber", false)
 		elif air_ev == "ship_comet_crash":
 			_spawn_air_unit("ship_cruiser", true)
+		elif air_ev == "ship_ice_crash":
+			_spawn_air_unit("ship_ice", true)
 		elif air_ev == "supply_drop":
 			# Drop bonus Blue Hadouken Comets directly streaking from the sky (never on parachutes!)
 			for _c in range(2):
@@ -2280,7 +2591,7 @@ func _update_waves(dt: float) -> void:
 			AudioMgr.play_sfx("wave_horn", -2.0, 0.02)
 			if bool(wdata["huge"]):
 				screen_shake = 10.0
-			_show_banner(str(wdata["label"]), Color(0.38, 0.92, 1.0) if air_ev == "ship_comet_crash" else Color(1.0, 0.35, 0.25), 3.8)
+			_show_banner(str(wdata["label"]), Color(0.38, 0.92, 1.0) if (air_ev == "ship_comet_crash" or air_ev == "ship_ice_crash") else Color(1.0, 0.35, 0.25), 3.8)
 		if bool(wdata["boss"]):
 			AudioMgr.play_bgm("bgm_boss")
 		if wave_index < waves.size():
@@ -2352,9 +2663,26 @@ func _update_air_warfare(dt: float) -> void:
 				au["node"].queue_free()
 				air_units.remove_at(i)
 
-	# 2. Giant Blue Hadouken Comet Strikes homing onto enemy spaceships!
+	# 2. Giant Blue Hadouken Comet Strikes homing onto enemy spaceships OR ground targets!
 	for i in range(comet_strikes.size() - 1, -1, -1):
 		var cs: Dictionary = comet_strikes[i]
+		if bool(cs.get("is_ground", false)):
+			var gpos: Vector2 = cs["target_ground"]
+			var gdir: Vector2 = (gpos - cs["pos"]).normalized()
+			cs["pos"] += gdir * float(cs["speed"]) * dt
+			_spawn_burst(cs["pos"], Color(0.28, 0.92, 1.0), 4)
+			if cs["pos"].distance_to(gpos) <= 58.0:
+				screen_shake = 24.0
+				AudioMgr.play_sfx("explosion", -0.5, 0.03)
+				_spawn_burst(gpos, Color(0.26, 0.92, 1.0), 46, true)
+				_spawn_burst(gpos, Color(0.85, 0.98, 1.0), 26, true)
+				_spawn_floating_text("☄ MEGA HADOUKEN -1400!", gpos + Vector2(0, -64), Color(0.42, 0.98, 1.0))
+				for ai in range(aliens.size() - 1, -1, -1):
+					var a: Dictionary = aliens[ai]
+					if Vector2(float(a["x"]), float(a["y"])).distance_to(gpos) <= 265.0:
+						_damage_alien(a, 1400.0, true)
+				comet_strikes.remove_at(i)
+			continue
 		var ship: Dictionary = cs["target_ship"]
 		if not air_units.has(ship) or ship["state"] != "flying":
 			comet_strikes.remove_at(i)
@@ -2463,7 +2791,8 @@ func _update_plants(dt: float) -> void:
 					var dest: Vector2 = p["pos"] + Vector2(randf_range(-52, 52), randf_range(16, 44))
 					_spawn_sun(start, dest, sval)
 		elif role == "shooter" or role == "double_shooter" or role == "antiair":
-			var dmg_val: float = float(pdata_base["damage"]) * float(ev_data.get("dmg_mult", 1.0))
+			var aqua_bonus: float = 1.35 if (bool(pdata_base.get("aquatic", false)) and GameData.is_water_row(int(p["row"]))) else 1.0
+			var dmg_val: float = float(pdata_base["damage"]) * float(ev_data.get("dmg_mult", 1.0)) * aqua_bonus
 			var total_shots: int = int(ev_data.get("shots", 2 if role == "double_shooter" else 1))
 			if int(p["burst_pending"]) > 0:
 				p["burst_delay"] -= dt
@@ -2538,7 +2867,7 @@ func _detonate_supernova(p: Dictionary) -> void:
 
 	for i in range(aliens.size() - 1, -1, -1):
 		var a: Dictionary = aliens[i]
-		if abs(int(a["row"]) - row) <= 1 and abs(float(a["x"]) - center.x) <= GameData.CELL_W * 1.65:
+		if abs(int(a["row"]) - row) <= 1 and absf(float(a["x"]) - center.x) <= 225.0:
 			_damage_alien(a, 1800.0, false)
 
 	p["node"].queue_free()
@@ -2619,11 +2948,14 @@ func _damage_alien(a: Dictionary, dmg: float, apply_ice: bool) -> void:
 	if float(a["hp"]) <= 0.0:
 		score += int(a["score"])
 		aliens_killed += 1
+		var is_heavy_unit: bool = bool(a["boss"]) or bool(GameData.ALIENS[a["id"]].get("vehicle", false))
+		mega_charge = minf(100.0, mega_charge + (15.0 if is_heavy_unit else 5.0))
 		_spawn_burst(Vector2(a["x"], a["y"] - 20), Color(1.0, 0.62, 0.25), 18, bool(a["boss"]))
 		if bool(a["boss"]):
 			screen_shake = 20.0
 			AudioMgr.play_sfx("explosion", -1.0)
-			_spawn_floating_text("LORDE SOMBRIO DERROTADO! +1500", Vector2(a["x"], a["y"] - 90), Color(1.0, 0.88, 0.35))
+			var bname: String = str(GameData.ALIENS[a["id"]]["name"]).to_upper()
+			_spawn_floating_text("%s DERROTADO! +%d" % [bname, int(a["score"])], Vector2(a["x"], a["y"] - 90), Color(1.0, 0.88, 0.35))
 			boss_bar_box.visible = false
 			boss_active = {}
 		a["node"].queue_free()
@@ -2690,6 +3022,17 @@ func _update_aliens(dt: float) -> void:
 			var bob: float = absf(sin(float(a["walk_phase"]))) * 6.0
 			a["node"].position = Vector2(float(a["x"]), float(a["y"]) - bob)
 			a["sprite"].rotation = sin(float(a["walk_phase"])) * 0.035
+
+		# Visual Damage FX (smoke + sparks on vehicles <50% HP) & Luminous Water Splashes in Stage 3 canals!
+		a["fx_cd"] = float(a.get("fx_cd", 0.0)) - dt
+		if float(a["fx_cd"]) <= 0.0:
+			a["fx_cd"] = 0.22
+			var adef: Dictionary = GameData.ALIENS[a["id"]]
+			if bool(adef.get("vehicle", false)) and float(a["hp"]) < float(a["max_hp"]) * 0.5:
+				_spawn_burst(Vector2(float(a["x"]) + randf_range(-16, 16), float(a["y"]) - 36.0), Color(0.18, 0.20, 0.24), 2)
+				_spawn_burst(Vector2(float(a["x"]) + randf_range(-12, 12), float(a["y"]) - 30.0), Color(1.0, 0.70, 0.18), 2)
+			if GameData.is_water_row(int(a["row"])):
+				_spawn_burst(Vector2(float(a["x"]), float(a["y"]) + 18.0), Color(0.45, 0.96, 1.0), 2)
 
 		# Check Hover-Mower trigger or Base Invasion using perspective left border!
 		var m: Dictionary = mowers[int(a["row"])]
@@ -2760,6 +3103,17 @@ func _update_suns(dt: float) -> void:
 				"color": Color(0.35, 0.90, 1.0),
 			})
 
+		# Mobile-friendly Auto-Comet collection (0.75s after landing/spawning)
+		if GameData.auto_comet and float(s["t"]) >= float(s["flight_dur"]) and float(s["life"]) <= 12.75:
+			s["collected"] = true
+			sun_energy += int(s["value"])
+			score += 10
+			mega_charge = minf(100.0, mega_charge + 6.0)
+			AudioMgr.play_sfx("sun", -5.0, 0.08)
+			_spawn_floating_text("+%d ⚡" % int(s["value"]), s["pos"], Color(0.45, 0.94, 1.0))
+			_spawn_burst(s["pos"], Color(0.28, 0.86, 1.0), 8)
+			continue
+
 		s["life"] = float(s["life"]) - dt
 		if float(s["life"]) < 2.5:
 			s["sprite"].modulate.a = clampf(float(s["life"]) / 2.5, 0.2, 1.0)
@@ -2806,6 +3160,18 @@ func _update_hud() -> void:
 
 	if btn_evolve:
 		btn_evolve.modulate = Color(0.55, 1.0, 0.65) if evolve_mode else Color(1, 1, 1)
+	if btn_mega:
+		var pct: int = clampi(int(mega_charge), 0, 100)
+		if pct >= 100:
+			var mpulse: float = 0.85 + 0.25 * sin(ui_time * 8.0)
+			btn_mega.text = "☄ MEGA\n100% (H)"
+			btn_mega.modulate = Color(0.55 * mpulse + 0.45, 1.0, 1.0)
+		else:
+			btn_mega.text = "☄ MEGA\n%d%% (H)" % pct
+			btn_mega.modulate = Color(0.62, 0.72, 0.82)
+	if btn_auto:
+		btn_auto.text = "🧲 AUTO\nON" if GameData.auto_comet else "🧲 AUTO\nOFF"
+		btn_auto.modulate = Color(0.42, 1.0, 0.75) if GameData.auto_comet else Color(0.75, 0.80, 0.86)
 	btn_shovel.modulate = Color(1.0, 0.85, 0.45) if shovel_mode else Color(1, 1, 1)
 
 
@@ -2825,9 +3191,18 @@ func _draw_fx_layer() -> void:
 	if state != State.PLAYING:
 		return
 	var font := ThemeDB.fallback_font
-	# 1. Live shimmering electric-blue Hadouken aura & Evolution Stars (★★ / ★★★) on plants!
+	# 1. Live shimmering electric-blue Hadouken aura, Aquatic Energy Buoys (Stage 3) & Evolution Stars (★★ / ★★★) on plants!
 	for p in plants:
-		var dsc := GameData.row_depth_scale(int(p["row"]))
+		var prow := int(p["row"])
+		var dsc := GameData.row_depth_scale(prow)
+		if GameData.is_water_row(prow):
+			var is_aq := bool(GameData.PLANTS[p["id"]].get("aquatic", false))
+			var foot: Vector2 = p["pos"] + Vector2(0.0, 22.0 * dsc)
+			var wcol := Color(0.18, 0.98, 0.92, 0.55) if is_aq else Color(0.32, 0.84, 1.0, 0.65)
+			fx_layer.draw_arc(foot, 46.0 * dsc, 0.0, TAU, 26, wcol, 4.5 * dsc, true)
+			if not is_aq:
+				# Holographic energy lilypad buoy supporting non-aquatic defenders on water canals!
+				fx_layer.draw_circle(foot, 38.0 * dsc, Color(0.12, 0.62, 0.88, 0.34))
 		if p["role"] == "sun":
 			var head: Vector2 = p["pos"] + Vector2(0.0, -48.0 * dsc)
 			var pulse := 0.5 + 0.5 * sin(stage_elapsed * 6.0 + float(p["row"]) * 1.7 + float(p["col"]))
@@ -2923,28 +3298,38 @@ func _trigger_victory() -> void:
 	if GameData.current_stage == 1:
 		GameData.stage1_cleared = true
 		GameData.campaign_stage = max(GameData.campaign_stage, 2)
-	else:
+	elif GameData.current_stage == 2:
 		GameData.stage2_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 4) # Unlocks Holographic Crypt M2 automatically!
+		GameData.campaign_stage = max(GameData.campaign_stage, 3) # Unlocks Stage 3 & Holographic Crypt M2!
+	else:
+		GameData.stage3_cleared = true
+		GameData.campaign_stage = max(GameData.campaign_stage, 4)
 	GameData.save_progress()
 	AudioMgr.stop_bgm()
 	AudioMgr.play_sfx("victory", -1.0, 0.0)
-	var title_v := "★ FASE 2 CONCLUÍDA! ★" if GameData.current_stage == 2 else "★ FASE 1 CONCLUÍDA! ★"
-	var body_v := "A Tempestade Orbital foi vencida — tropas, veículos e frota aérea destruídos!\nCripta Holográfica M2 desbloqueada!\n\nPontuação Final: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d" % [score, GameData.best_score, aliens_killed, plants_planted]
+	var title_v := "★ FASE %d CONCLUÍDA! ★" % GameData.current_stage
+	var body_v := ""
 	if GameData.current_stage == 1:
 		body_v = "O Posto Avançado dos Sóis Gêmeos está salvo!\n\nPontuação Final: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d\n\nAvance agora para a FASE 2: Tempestade Orbital (Terra, Veículos & Ar)!" % [score, GameData.best_score, aliens_killed, plants_planted]
+	elif GameData.current_stage == 2:
+		body_v = "A Tempestade Orbital foi vencida — tropas, veículos e frota aérea destruídos!\nCripta Holográfica M2 desbloqueada!\n\nPontuação Final: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d\n\nAvance para a FASE 3: Base Oceânica Orbital!" % [score, GameData.best_score, aliens_killed, plants_planted]
+	else:
+		title_v = "★ CAMPANHA GALÁCTICA CONCLUÍDA! ★"
+		body_v = "O Leviatã Crustáceo Supremo foi derrotado e a Base Oceânica está protegida!\n\nPontuação Final: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d" % [score, GameData.best_score, aliens_killed, plants_planted]
 	_show_modal(title_v, body_v, Color(0.42, 0.98, 0.62), false)
-	if GameData.current_stage == 1:
+	if GameData.current_stage < 3:
+		var next_st: int = GameData.current_stage + 1
+		var btn_label := "▶ AVANÇAR PARA FASE 2 (TERRA, VEÍCULOS & AR!)" if next_st == 2 else "▶ AVANÇAR PARA FASE 3 (BASE OCEÂNICA 4K!)"
 		var card: PanelContainer = modal_panel.get_node("ModalCard")
 		var vb: VBoxContainer = card.get_node("ModalBox")
-		var btn_s2 := _make_button("▶ AVANÇAR PARA FASE 2 (TERRA, VEÍCULOS & AR!)", 560, 64, Color(0.08, 0.36, 0.56), Color(0.35, 0.92, 1.0), 22)
-		btn_s2.pressed.connect(func():
+		var btn_next := _make_button(btn_label, 580, 64, Color(0.08, 0.36, 0.56), Color(0.35, 0.92, 1.0), 22)
+		btn_next.pressed.connect(func():
 			AudioMgr.play_sfx("click")
 			modal_panel.visible = false
-			GameData.current_stage = 2
+			GameData.current_stage = next_st
 			_start_stage1()
 		)
-		vb.add_child(btn_s2)
+		vb.add_child(btn_next)
 
 
 func _trigger_defeat() -> void:
@@ -2954,9 +3339,10 @@ func _trigger_defeat() -> void:
 		GameData.save_progress()
 	AudioMgr.stop_bgm()
 	AudioMgr.play_sfx("defeat", -1.0, 0.0)
+	var sname := "Base Oceânica Orbital" if GameData.current_stage == 3 else ("Tempestade Orbital" if GameData.current_stage == 2 else "Posto dos Sóis Gêmeos")
 	_show_modal(
 		"BASE INVADIDA!",
-		"Os alienígenas romperam as defesas do Posto dos Sóis Gêmeos!\n\nOnda Alcançada: %d/%d  •  Pontuação: %d\nReorganize suas Plantas Galácticas e tente novamente!" % [wave_index, GameData.STAGE1_WAVES.size(), score],
+		"Os alienígenas romperam as defesas da %s!\n\nOnda Alcançada: %d/%d  •  Pontuação: %d\nReorganize suas Plantas Galácticas e tente novamente!" % [sname, wave_index, GameData.get_stage_waves().size(), score],
 		Color(1.0, 0.32, 0.28),
 		false
 	)
