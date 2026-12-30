@@ -1,0 +1,88 @@
+extends Node
+
+var bgm_player: AudioStreamPlayer
+var sfx_pool: Array[AudioStreamPlayer] = []
+var current_bgm: String = ""
+var streams: Dictionary = {}
+
+const AUDIO_FILES := {
+	"bgm_title": "res://assets/audio/bgm_title.wav",
+	"bgm_stage1": "res://assets/audio/bgm_stage1.wav",
+	"bgm_boss": "res://assets/audio/bgm_boss.wav",
+	"plant": "res://assets/audio/sfx_plant.wav",
+	"sun": "res://assets/audio/sfx_sun_collect.wav",
+	"pea": "res://assets/audio/sfx_pea_shot.wav",
+	"ice": "res://assets/audio/sfx_ice_shot.wav",
+	"cannon": "res://assets/audio/sfx_cannon_shot.wav",
+	"hit": "res://assets/audio/sfx_hit.wav",
+	"ice_hit": "res://assets/audio/sfx_ice_hit.wav",
+	"chomp": "res://assets/audio/sfx_chomp.wav",
+	"explosion": "res://assets/audio/sfx_explosion.wav",
+	"mower": "res://assets/audio/sfx_mower.wav",
+	"wave_horn": "res://assets/audio/sfx_wave_horn.wav",
+	"victory": "res://assets/audio/sfx_victory.wav",
+	"defeat": "res://assets/audio/sfx_defeat.wav",
+	"click": "res://assets/audio/sfx_ui_click.wav",
+}
+
+
+func _ready() -> void:
+	bgm_player = AudioStreamPlayer.new()
+	bgm_player.volume_db = -8.0
+	add_child(bgm_player)
+	bgm_player.finished.connect(_on_bgm_finished)
+
+	for i in range(12):
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -4.0
+		add_child(p)
+		sfx_pool.append(p)
+
+	for key in AUDIO_FILES.keys():
+		var path: String = AUDIO_FILES[key]
+		if ResourceLoader.exists(path):
+			streams[key] = load(path)
+
+
+func _on_bgm_finished() -> void:
+	if current_bgm != "" and not GameData.muted:
+		bgm_player.play()
+
+
+func play_bgm(key: String) -> void:
+	if current_bgm == key and bgm_player.playing:
+		return
+	current_bgm = key
+	if GameData.muted:
+		bgm_player.stop()
+		return
+	if streams.has(key):
+		bgm_player.stream = streams[key]
+		bgm_player.volume_db = -9.0
+		bgm_player.play()
+
+
+func stop_bgm() -> void:
+	current_bgm = ""
+	bgm_player.stop()
+
+
+func play_sfx(key: String, vol_db: float = -4.0, pitch_var: float = 0.06) -> void:
+	if GameData.muted or not streams.has(key):
+		return
+	for p in sfx_pool:
+		if not p.playing:
+			p.stream = streams[key]
+			p.volume_db = vol_db
+			p.pitch_scale = randf_range(1.0 - pitch_var, 1.0 + pitch_var)
+			p.play()
+			return
+
+
+func toggle_mute() -> bool:
+	GameData.muted = not GameData.muted
+	if GameData.muted:
+		bgm_player.stop()
+	elif current_bgm != "":
+		play_bgm(current_bgm)
+	return GameData.muted

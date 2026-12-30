@@ -1,0 +1,12 @@
+# Godot cache & local temp
+godot/.godot/
+raw_catalog/
+assets/concepts/raw/
+*.tmp
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
+
+# Large local builds (uploaded directly to GitHub Releases v1.0.0+)
+builds/

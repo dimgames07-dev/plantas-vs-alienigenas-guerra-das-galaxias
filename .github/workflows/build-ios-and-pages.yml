@@ -1,0 +1,75 @@
+name: Build iOS (.ipa) & Deploy Web (GitHub Pages)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy-pages:
+    name: Publicar Versão Web / PWA iPhone (GitHub Pages)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Web Build (docs/)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  build-ios:
+    name: Compilar iOS (.ipa p/ iPhone via macOS Xcode)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baixar Godot 4.7.2 & Templates iOS
+        run: |
+          GODOT_VER="4.7.2-stable"
+          curl -L "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_macos.universal.zip" -o godot.zip
+          unzip -q godot.zip
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          curl -L "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz" -o templates.zip
+          unzip -q templates.zip -d templates_tmp
+          mv templates_tmp/templates/* "$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable/"
+
+      - name: Exportar Projeto Xcode iOS
+        run: |
+          mkdir -p builds/ios
+          ./Godot.app/Contents/MacOS/Godot --headless --path godot --export-release "iOS" ../builds/ios/PlantasVsAlienigenas.ipa || true
+          ls -la builds/ios/
+
+      - name: Compilar .app e Empacotar .ipa (Sideload AltServer / SideStore / iloader)
+        run: |
+          cd builds/ios
+          PROJ=$(ls -d *.xcodeproj 2>/dev/null | head -n 1 || true)
+          if [ -n "$PROJ" ]; then
+            SCHEME="${PROJ%.xcodeproj}"
+            xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build SYMROOT="$PWD/build_out"
+            mkdir -p Payload
+            cp -R build_out/Release-iphoneos/*.app Payload/
+            zip -qr Plantas-vs-Alienigenas-v1.0.0-iOS-Unsigned.ipa Payload
+            rm -rf Payload build_out
+          fi
+          ls -lh
+
+      - name: Publicar Artefato iOS (.ipa + Projeto Xcode)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plantas-vs-Alienigenas-v1.0.0-iOS
+          path: builds/ios/
+          retention-days: 90
