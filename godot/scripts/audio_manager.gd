@@ -11,6 +11,7 @@ const AUDIO_FILES := {
 	"bgm_stage1": "res://assets/audio/bgm_stage1.wav",
 	"bgm_stage2": "res://assets/audio/bgm_stage2.wav",
 	"bgm_stage3": "res://assets/audio/bgm_stage3.wav",
+	"bgm_stage4": "res://assets/audio/bgm_stage4.wav",
 	"bgm_boss": "res://assets/audio/bgm_boss.wav",
 	"intro_narration": "res://assets/audio/intro_narration.wav",
 	"hadouken_narration": "res://assets/audio/hadouken_intro_narration.wav",
@@ -20,6 +21,10 @@ const AUDIO_FILES := {
 	"vine_grow": "res://assets/audio/sfx_vine_grow.wav",
 	"mega_hadouken": "res://assets/audio/sfx_mega_hadouken.wav",
 	"splash": "res://assets/audio/sfx_water_splash.wav",
+	"plant_food": "res://assets/audio/sfx_plant_food.wav",
+	"lava_rumble": "res://assets/audio/sfx_lava_rumble.wav",
+	"coin": "res://assets/audio/sfx_coin.wav",
+	"boss_siren": "res://assets/audio/sfx_boss_siren.wav",
 	"plant": "res://assets/audio/sfx_plant.wav",
 	"sun": "res://assets/audio/sfx_sun_collect.wav",
 	"pea": "res://assets/audio/sfx_pea_shot.wav",
@@ -47,7 +52,7 @@ func _ready() -> void:
 	voice_player.volume_db = -1.5
 	add_child(voice_player)
 
-	for i in range(12):
+	for i in range(14):
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -4.0
 		add_child(p)
@@ -57,6 +62,20 @@ func _ready() -> void:
 		var path: String = AUDIO_FILES[key]
 		if ResourceLoader.exists(path):
 			streams[key] = load(path)
+	apply_volumes()
+
+
+func _vol_to_db(v: float, base_db: float) -> float:
+	if v <= 0.01:
+		return -80.0
+	return base_db + linear_to_db(clampf(v, 0.01, 1.0))
+
+
+func apply_volumes() -> void:
+	if bgm_player:
+		bgm_player.volume_db = _vol_to_db(GameData.vol_bgm, -8.5)
+	if voice_player:
+		voice_player.volume_db = _vol_to_db(GameData.vol_voice, -1.0)
 
 
 func _on_bgm_finished() -> void:
@@ -66,14 +85,15 @@ func _on_bgm_finished() -> void:
 
 func play_bgm(key: String) -> void:
 	if current_bgm == key and bgm_player.playing:
+		apply_volumes()
 		return
 	current_bgm = key
-	if GameData.muted:
+	if GameData.muted or GameData.vol_bgm <= 0.01:
 		bgm_player.stop()
 		return
 	if streams.has(key):
 		bgm_player.stream = streams[key]
-		bgm_player.volume_db = -9.0
+		bgm_player.volume_db = _vol_to_db(GameData.vol_bgm, -8.5)
 		bgm_player.play()
 
 
@@ -83,23 +103,23 @@ func stop_bgm() -> void:
 
 
 func play_sfx(key: String, vol_db: float = -4.0, pitch_var: float = 0.06) -> void:
-	if GameData.muted or not streams.has(key):
+	if GameData.muted or GameData.vol_sfx <= 0.01 or not streams.has(key):
 		return
 	for p in sfx_pool:
 		if not p.playing:
 			p.stream = streams[key]
-			p.volume_db = vol_db
+			p.volume_db = _vol_to_db(GameData.vol_sfx, vol_db)
 			p.pitch_scale = randf_range(1.0 - pitch_var, 1.0 + pitch_var)
 			p.play()
 			return
 
 
 func play_voice(key: String) -> void:
-	if GameData.muted or not streams.has(key):
+	if GameData.muted or GameData.vol_voice <= 0.01 or not streams.has(key):
 		return
 	voice_player.stop()
 	voice_player.stream = streams[key]
-	voice_player.volume_db = -1.0
+	voice_player.volume_db = _vol_to_db(GameData.vol_voice, -1.0)
 	voice_player.play()
 
 

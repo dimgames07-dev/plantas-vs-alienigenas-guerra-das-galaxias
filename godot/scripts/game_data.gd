@@ -12,21 +12,59 @@ const STAGE_GRIDS := {
 	1: {"top_y": 488.0, "bot_y": 979.0, "top_xl": 511.0, "top_xr": 1413.0, "bot_xl": 178.0, "bot_xr": 1743.0, "k": 0.68},
 	2: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 	3: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
+	4: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 }
 
 const STAGE3_WATER_ROWS := [1, 3]
+const STAGE4_LAVA_ROWS := [1, 3]
 
-var current_stage: int = 1 # 1 = Sóis Gêmeos, 2 = Tempestade Orbital, 3 = Base Oceânica Orbital
+var current_stage: int = 1 # 1 = Sóis Gêmeos, 2 = Tempestade Orbital, 3 = Base Oceânica, 4 = Forja Vulcânica
 var difficulty: String = "NORMAL" # NORMAL, VETERANO, GALACTICO
 var best_score: int = 0
+var credits: int = 120 # Galactic Credits for Permanent Shop Upgrades!
 var stage1_cleared: bool = false
 var stage2_cleared: bool = false
 var stage3_cleared: bool = false
+var stage4_cleared: bool = false
 var auto_comet: bool = false
+var perf_mode: bool = false # false = 4K ULTRA, true = MOBILE 60 FPS
+var vol_bgm: float = 0.85
+var vol_sfx: float = 0.90
+var vol_voice: float = 0.95
+var upgrades: Dictionary = {
+	"start_sun": 0, # +50 starting energy per level (max 3)
+	"fast_cd": 0, # -12% card cooldown per level (max 3)
+	"cosmic_belt": 0, # +1 max Plant Food slot & +1 starting capsule (max 2)
+	"super_mowers": 0, # Laser Hover-Drones + 2x score bonus (max 1)
+}
+var achievements: Dictionary = {}
 var campaign_stage: int = 1
 var menu_theme_pref: String = "AUTO" # AUTO, M1, M2
 var game_mode: String = "ADVENTURE" # ADVENTURE, SURVIVAL, MINIGAME
 var muted: bool = false
+
+const SHOP_ITEMS := [
+	{"id": "start_sun", "name": "Bateria Hadouken", "desc": "+50 ⚡ extra no início de toda fase.", "max_lv": 3, "costs": [120, 260, 450], "accent": Color(0.28, 0.92, 1.0)},
+	{"id": "fast_cd", "name": "Recarga Turbo", "desc": "Reduz o tempo de recarga das cartas em 12% por nível.", "max_lv": 3, "costs": [150, 320, 520], "accent": Color(0.45, 0.98, 0.56)},
+	{"id": "cosmic_belt", "name": "Cinturão Cósmico", "desc": "+1 slot de Adubo Cósmico e começa a fase com +1 Cápsula!", "max_lv": 2, "costs": [220, 480], "accent": Color(0.95, 0.86, 0.34)},
+	{"id": "super_mowers", "name": "Drones Ceifadores 2×", "desc": "Hover-Drones com escudo turbo e +50% Créditos Galácticos!", "max_lv": 1, "costs": [380], "accent": Color(1.0, 0.52, 0.24)},
+]
+
+const ACHIEVEMENT_DEFS := {
+	"first_evo": {"name": "Mestre da Evolução", "desc": "Evolua qualquer defensor até o Nível 3 ★★★.", "reward": 100},
+	"first_food": {"name": "Poder Cósmico!", "desc": "Ative o Adubo Cósmico Supremo em uma planta.", "reward": 80},
+	"mega_strike": {"name": "Cometa Lendário", "desc": "Dispare o Mega Hadouken 100% em combate.", "reward": 100},
+	"boss_slayer": {"name": "Caçador de Chefes", "desc": "Derrote qualquer Chefe Galáctico.", "reward": 150},
+	"volcano_hero": {"name": "Senhor de Mustafar", "desc": "Conclua a Fase 4 — Forja Vulcânica.", "reward": 300},
+	"rich_commander": {"name": "Magnata Galáctico", "desc": "Acumule 500 Créditos Galácticos.", "reward": 120},
+}
+
+const GUARDIAN_TIPS := {
+	1: "Guardião: \"Bem-vindo ao Posto dos Sóis Gêmeos! Plante Super Girassóis na primeira coluna e clique nos Cometas Azuis Hadouken!\"",
+	2: "Guardião: \"Alerta Aéreo na Tempestade Orbital! Use a Serpente Cósmica (5) e evolua plantas clicando nelas. Estoure os paraquedas no ar!\"",
+	3: "Guardião: \"Na Base Oceânica, plante o Guardião Oceânico (6) nos canais azuis (+35% dano!). Ative o ☄ MEGA (H) quando chegar a 100%!\"",
+	4: "Guardião: \"Calor extremo na Forja Vulcânica! O Guardião Piro (10) brilha na lava (+35% dano), mas use Gelo/Água para quebrar o Escudo de Calor do Chefe!\"",
+}
 
 const PLANTS := {
 	"solaris": {
@@ -207,6 +245,29 @@ const PLANTS := {
 		"accent": Color(0.32, 0.72, 1.0),
 		"desc": "Rajada dupla de plasma azul de alto impacto contra blindados."
 	},
+	"pyro": {
+		"id": "pyro",
+		"name": "Guardião Piro-Vulcânico",
+		"short": "Piro 4K",
+		"cost": 175,
+		"cooldown": 7.0,
+		"hp": 480.0,
+		"role": "shooter",
+		"interval": 1.50,
+		"damage": 42.0,
+		"proj_type": "magma",
+		"anti_air": false,
+		"pyro": true,
+		"evolutions": [
+			{"name": "Flor de Magma", "tex": "res://assets/sprites/plants/plant_pyro.png", "norm": "res://assets/sprites/plants/plant_pyro_n.png", "hp_mult": 1.0, "dmg_mult": 1.0, "shots": 1, "aa": false},
+			{"name": "Canhão-Magma Blindado ★2", "tex": "res://assets/sprites/plants/plant_pyro_lv2.png", "norm": "res://assets/sprites/plants/plant_pyro_lv2_n.png", "hp_mult": 1.7, "dmg_mult": 1.45, "shots": 2, "aa": false},
+			{"name": "Tridente Vulcânico ★3", "tex": "res://assets/sprites/plants/plant_pyro_lv3.png", "norm": "res://assets/sprites/plants/plant_pyro_lv3_n.png", "hp_mult": 2.6, "dmg_mult": 1.9, "shots": 3, "aa": true},
+		],
+		"texture": "res://assets/sprites/plants/plant_pyro.png",
+		"normal": "res://assets/sprites/plants/plant_pyro_n.png",
+		"accent": Color(1.0, 0.44, 0.14),
+		"desc": "Defensor Vulcânico 4K! Magma explosivo, +35% dano na lava e 3 evoluções!"
+	},
 }
 
 const PLANT_ORDER := [
@@ -219,6 +280,7 @@ const PLANT_ORDER := [
 	"carnivora",
 	"cereja_nova",
 	"canhao_plasma",
+	"pyro",
 ]
 
 const ALIENS := {
@@ -379,6 +441,49 @@ const ALIENS := {
 		"normal": "res://assets/sprites/aliens/alien_aqua_boss_n.png",
 		"rim": Color(0.24, 0.94, 1.0, 0.96)
 	},
+	"lava_trooper": {
+		"id": "lava_trooper",
+		"name": "Escorpião Incinerador",
+		"hp": 620.0,
+		"speed": 46.0,
+		"dps": 108.0,
+		"score": 340,
+		"scale": 1.16,
+		"boss": false,
+		"vehicle": false,
+		"texture": "res://assets/sprites/aliens/alien_lava_trooper.png",
+		"normal": "res://assets/sprites/aliens/alien_lava_trooper_n.png",
+		"rim": Color(1.0, 0.45, 0.14, 0.85)
+	},
+	"lava_tank": {
+		"id": "lava_tank",
+		"name": "Tanque Forja de Lava",
+		"hp": 2150.0,
+		"speed": 22.0,
+		"dps": 165.0,
+		"score": 820,
+		"scale": 1.36,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_lava_tank.png",
+		"normal": "res://assets/sprites/vehicles/veh_lava_tank_n.png",
+		"rim": Color(1.0, 0.36, 0.10, 0.90)
+	},
+	"lava_boss": {
+		"id": "lava_boss",
+		"name": "SENHOR DA FORJA OBSIDIANA",
+		"hp": 6600.0,
+		"speed": 18.0,
+		"dps": 265.0,
+		"score": 4500,
+		"scale": 1.72,
+		"boss": true,
+		"vehicle": false,
+		"heat_shield": true,
+		"texture": "res://assets/sprites/aliens/alien_lava_boss.png",
+		"normal": "res://assets/sprites/aliens/alien_lava_boss_n.png",
+		"rim": Color(1.0, 0.32, 0.08, 1.0)
+	},
 }
 
 const STAGE1_WAVES := [
@@ -424,6 +529,21 @@ const STAGE3_WAVES := [
 ]
 
 
+# STAGE 4: Mustafar Volcanic Forge (2 Glowing Lava Rifts + Meteor Showers + Magma Bomber + Obsidian Forge Lord!)
+const STAGE4_WAVES := [
+	{"delay": 9.0, "huge": false, "boss": false, "air": "supply_drop", "spawns": ["lava_trooper", "trooper"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "helicopter", "label": "FORJA VULCÂNICA — ESCORPIÕES & PARAQUEDISTAS!", "spawns": ["lava_trooper", "heavy", "lava_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_magma_crash", "label": "NAVE BOMBARDEIRA DE MAGMA! MÍSSEIS 4K DETECTADOS!", "spawns": ["lava_tank", "lava_trooper", "walker"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "meteor_shower", "label": "☄ CHUVA DE METEOROS VULCÂNICOS — INTERCEPTE NO AR!", "spawns": ["droid", "lava_trooper", "bounty", "lava_trooper"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "helicopter", "label": "GRANDE ERUPÇÃO — TANQUES FORJA DE LAVA AVANÇANDO!", "spawns": ["lava_tank", "lava_trooper", "tank", "walker", "lava_trooper", "heavy"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_magma_crash", "spawns": ["lava_tank", "bounty", "droid", "lava_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "meteor_shower", "spawns": ["lava_trooper", "lava_tank", "walker", "bounty", "lava_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "helicopter", "spawns": ["lava_tank", "tank", "droid", "lava_trooper", "heavy"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_magma_crash", "spawns": ["lava_tank", "walker", "bounty", "lava_trooper", "lava_tank"]},
+	{"delay": 18.0, "huge": true, "boss": true, "air": "ship_magma_crash", "label": "ONDA FINAL FASE 4 — SENHOR DA FORJA OBSIDIANA!", "spawns": ["lava_tank", "lava_trooper", "lava_boss", "walker", "bounty", "lava_trooper"]},
+]
+
+
 func _ready() -> void:
 	load_save()
 
@@ -432,10 +552,33 @@ func is_water_row(row: int) -> bool:
 	return current_stage == 3 and (row in STAGE3_WATER_ROWS)
 
 
+func is_lava_row(row: int) -> bool:
+	return current_stage == 4 and (row in STAGE4_LAVA_ROWS)
+
+
 func get_stage_waves() -> Array:
+	if current_stage == 4:
+		return STAGE4_WAVES
 	if current_stage == 3:
 		return STAGE3_WAVES
 	return STAGE2_WAVES if current_stage == 2 else STAGE1_WAVES
+
+
+func get_max_food_slots() -> int:
+	return 3 + int(upgrades.get("cosmic_belt", 0))
+
+
+func get_cd_mult() -> float:
+	return maxf(0.55, 1.0 - 0.12 * float(upgrades.get("fast_cd", 0)))
+
+
+func unlock_achievement(aid: String) -> bool:
+	if achievements.get(aid, false) or not ACHIEVEMENT_DEFS.has(aid):
+		return false
+	achievements[aid] = true
+	credits += int(ACHIEVEMENT_DEFS[aid]["reward"])
+	save_progress()
+	return true
 
 
 func get_difficulty_mult() -> float:
@@ -531,10 +674,21 @@ func load_save() -> void:
 	var parsed = JSON.parse_string(f.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
 		best_score = int(parsed.get("best_score", 0))
+		credits = int(parsed.get("credits", 120))
 		stage1_cleared = bool(parsed.get("stage1_cleared", false))
 		stage2_cleared = bool(parsed.get("stage2_cleared", false))
 		stage3_cleared = bool(parsed.get("stage3_cleared", false))
+		stage4_cleared = bool(parsed.get("stage4_cleared", false))
 		auto_comet = bool(parsed.get("auto_comet", false))
+		perf_mode = bool(parsed.get("perf_mode", false))
+		vol_bgm = float(parsed.get("vol_bgm", 0.85))
+		vol_sfx = float(parsed.get("vol_sfx", 0.90))
+		vol_voice = float(parsed.get("vol_voice", 0.95))
+		if typeof(parsed.get("upgrades", null)) == TYPE_DICTIONARY:
+			for uk in upgrades.keys():
+				upgrades[uk] = int(parsed["upgrades"].get(uk, 0))
+		if typeof(parsed.get("achievements", null)) == TYPE_DICTIONARY:
+			achievements = parsed["achievements"]
 		campaign_stage = int(parsed.get("campaign_stage", 1))
 		menu_theme_pref = str(parsed.get("menu_theme_pref", "AUTO"))
 		difficulty = str(parsed.get("difficulty", "NORMAL"))
@@ -543,10 +697,18 @@ func load_save() -> void:
 func save_progress() -> void:
 	var data := {
 		"best_score": best_score,
+		"credits": credits,
 		"stage1_cleared": stage1_cleared,
 		"stage2_cleared": stage2_cleared,
 		"stage3_cleared": stage3_cleared,
+		"stage4_cleared": stage4_cleared,
 		"auto_comet": auto_comet,
+		"perf_mode": perf_mode,
+		"vol_bgm": vol_bgm,
+		"vol_sfx": vol_sfx,
+		"vol_voice": vol_voice,
+		"upgrades": upgrades,
+		"achievements": achievements,
 		"campaign_stage": campaign_stage,
 		"menu_theme_pref": menu_theme_pref,
 		"difficulty": difficulty,

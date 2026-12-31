@@ -12,15 +12,18 @@
 - **Fase 2 — Tempestade Orbital 4K:** guerra combinada Terra + Veículos Blindados (*Walker*, *Tanque Hover-Laser*, Chefe *Mech Colosso*) + Helicóptero com Paraquedas 4K + Naves de Guerra abatidas em chamas pelo Cometa Azul Hadouken.
 - **3 Evoluções Visuais (`Nv.1 → Nv.2 → Nv.3`)** para 5 defensores + novo Animal 4K **Serpente Cósmica Antiaérea**.
 
-## ✅ v1.3.0 — Fase 3: Base Oceânica Orbital + Cipó Lento 25 Quadros + 5 Melhorias AAA (Atual)
-- **Novo Cipó Lento 25 Quadros (`6.0s`) + Áudio Sincronizado (`sfx_vine_grow.wav`):** broto saindo da rachadura na areia letra por letra (`I → IN → ... → INICIAR AVENTURA`), florescendo e pulsando verde neon fluorescente.
-- **Paraquedas 4K Cirúrgicos:** remoção total de fundo branco entre as cordas (100% transparente só com as cordas visíveis, zero furos na cúpula).
-- **Fase 3 — Base Oceânica Orbital 4K:** 2 Canais Aquáticos animados via shader nas linhas `2` e `4`, **9º Defensor Aquático 4K (*Guardião Oceânico*, 3 evoluções, +35% dano na água)**, bóia holográfica turquesa para plantas terrestres na água, 3 monstros marinhos (*Caçador Abissal*, *Trilobita Blindado*, Chefe *Leviatã Crustáceo Supremo*) e Nave de Cristal Orbital.
-- **Barra Especial `☄ MEGA HADOUKEN` (`0→100%`, tecla `H`):** dispara Cometa Gigante gratuito com câmera lenta cinematográfica sobre nave inimiga ou alvo terrestre mais forte (`1400` dano 3×3).
-- **Feedback Visual de Combate:** fumaça escura + faíscas metálicas contínuas em veículos abaixo de `50%` HP e respingos luminosos + som ao entrar nos canais de água.
-- **Seletor Visual de Fases 4K** com miniaturas reais dentro do Menu Cripta + troca automática para a **Cripta Holográfica M2** na Fase 3+.
-- **Botão `🧲 AUTO` (Auto-Cometa)** no HUD para coleta automática opcional super confortável no celular (Android/iPhone).
+## ✅ v1.3.0 — Fase 3: Base Oceânica Orbital + Cipó Lento 25 Quadros + 5 Melhorias AAA
+- **Novo Cipó Lento 25 Quadros (`6.0s`) + Áudio Sincronizado (`sfx_vine_grow.wav`)**, Paraquedas 4K 100% transparentes entre as cordas, **Fase 3 — Base Oceânica Orbital 4K** (2 canais aquáticos animados, Guardião Oceânico 4K, Leviatã Crustáceo Supremo), Barra Especial `☄ MEGA HADOUKEN (H)`, Seletor Visual de Fases 4K e botão `🧲 AUTO`.
 
-## 🚀 v1.4.0 — Próxima Atualização (Planejada)
-- **Fase 4 — Cidadela Vulcânica / Núcleo Magma 4K** com meteoros de lava, plantas pirotécnicas e novo Chefe Supremo.
-- **Modo Co-op / Desafios Diários e Conquistas.**
+## ✅ v1.4.0 — Fase 4: Forja Vulcânica de Mustafar + 6 Melhorias AAA Completas (Atual)
+- **Fase 4 — *Forja Vulcânica de Mustafar* 4K:** cenário vulcânico com 2 Fendas de Lava animadas via shader, Chuva de Meteoros interceptáveis, **10º Defensor 4K (*Guardião Piro-Vulcânico*, 3 evoluções, magma explosivo com +35% dano na lava)**, **Escorpião Incinerador**, **Tanque Forja de Lava**, **Nave Bombardeira de Magma** e Chefe **`SENHOR DA FORJA OBSIDIANA`** (com Escudo de Calor quebrável por gelo/água!).
+- **⚡ Adubo Cósmico (*Plant Food*, tecla `F`):** inimigos brilhantes derrubam Cápsulas Cósmicas que disparam ataques supremos cinematográficos de 3s para cada defensor!
+- **💥 Projéteis, Mísseis & Explosões 4K Reais** extraídos diretamente da `Biblioteca DimGames®`.
+- **👆 Menu Radial Rápido:** clicar/tocar em qualquer planta já plantada abre mini-menu flutuante com `⬆ EVOLUIR`, `⚡ ADUBO` e `⛏ PÁ`.
+- **🗣️ Retrato do Guardião com Dicas Táticas + Entrada Cinematográfica dos Chefes** (com sirene e ponto fraco).
+- **🪙 Créditos Galácticos, Loja de Melhorias Permanentes & 6 Conquistas Galácticas** salvos no perfil.
+- **🎚️ Sliders de Volume Separados (Música / SFX / Vozes) + Modo `4K ULTRA` / `MOBILE 60 FPS`** em Opções.
+
+## 🚀 v1.5.0 — Próxima Atualização (Planejada)
+- **Fase 5 — Planeta Glacial de Hoth 4K** (nevasca dinâmica, Planta Brasa-Solar `3×3`, AT-AT Glacial e Chefe Titã de Gelo Imperial).
+- **Fase 6 — Interior da Estrela Sombria 4K** (Portais Quânticos & Grande Final contra o Imperador Sombrio).
