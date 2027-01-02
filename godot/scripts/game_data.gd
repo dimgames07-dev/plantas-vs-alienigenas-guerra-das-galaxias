@@ -13,12 +13,16 @@ const STAGE_GRIDS := {
 	2: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 	3: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 	4: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
+	5: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
+	6: {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72},
 }
 
 const STAGE3_WATER_ROWS := [1, 3]
 const STAGE4_LAVA_ROWS := [1, 3]
+const STAGE5_ICE_ROWS := [1, 3]
+const STAGE6_QUANTUM_ROWS := [1, 3]
 
-var current_stage: int = 1 # 1 = Sóis Gêmeos, 2 = Tempestade Orbital, 3 = Base Oceânica, 4 = Forja Vulcânica
+var current_stage: int = 1 # 1..6 Full Galactic Campaign!
 var difficulty: String = "NORMAL" # NORMAL, VETERANO, GALACTICO
 var best_score: int = 0
 var credits: int = 120 # Galactic Credits for Permanent Shop Upgrades!
@@ -26,6 +30,8 @@ var stage1_cleared: bool = false
 var stage2_cleared: bool = false
 var stage3_cleared: bool = false
 var stage4_cleared: bool = false
+var stage5_cleared: bool = false
+var stage6_cleared: bool = false
 var auto_comet: bool = false
 var perf_mode: bool = false # false = 4K ULTRA, true = MOBILE 60 FPS
 var vol_bgm: float = 0.85
@@ -42,6 +48,126 @@ var campaign_stage: int = 1
 var menu_theme_pref: String = "AUTO" # AUTO, M1, M2
 var game_mode: String = "ADVENTURE" # ADVENTURE, SURVIVAL, MINIGAME
 var muted: bool = false
+# Garage / Model Catalog Custom Selections ("AUTO" = stage-themed automatic model!)
+var custom_mower: String = "AUTO"
+var custom_heli: String = "AUTO"
+var custom_ship: String = "AUTO"
+
+const MOWER_MODELS := {
+	"mower_stage1": {"name": "Cápsula Dourada (Fase 1)", "tex": "res://assets/sprites/mowers/mower_stage1.png", "norm": "res://assets/sprites/mowers/mower_stage1_n.png", "rim": Color(1.0, 0.84, 0.32, 0.85)},
+	"mower_stage2": {"name": "Hover-Cruiser Prata (Fase 2)", "tex": "res://assets/sprites/mowers/mower_stage2.png", "norm": "res://assets/sprites/mowers/mower_stage2_n.png", "rim": Color(0.42, 0.92, 1.0, 0.85)},
+	"mower_stage3": {"name": "Torpedo Oceânico (Fase 3)", "tex": "res://assets/sprites/mowers/mower_stage3.png", "norm": "res://assets/sprites/mowers/mower_stage3_n.png", "rim": Color(0.22, 0.98, 0.94, 0.88)},
+	"mower_stage4": {"name": "Interceptor Vulcânico (Fase 4)", "tex": "res://assets/sprites/mowers/mower_stage4.png", "norm": "res://assets/sprites/mowers/mower_stage4_n.png", "rim": Color(1.0, 0.45, 0.14, 0.90)},
+	"mower_stage5": {"name": "Snowspeeder Glacial (Fase 5)", "tex": "res://assets/sprites/mowers/mower_stage5.png", "norm": "res://assets/sprites/mowers/mower_stage5_n.png", "rim": Color(0.68, 0.95, 1.0, 0.90)},
+	"mower_stage6": {"name": "Interceptor Quântico (Fase 6)", "tex": "res://assets/sprites/mowers/mower_stage6.png", "norm": "res://assets/sprites/mowers/mower_stage6_n.png", "rim": Color(0.95, 0.32, 1.0, 0.92)},
+}
+
+const HELI_MODELS := {
+	"chinook": {"name": "Chinook Dupla-Hélice 4×4", "left": "res://assets/sprites/air_sheets/heli_chinook_left.png", "right": "res://assets/sprites/air_sheets/heli_chinook_right.png", "crash": "res://assets/sprites/air_sheets/heli_chinook_crash.png"},
+	"tactical": {"name": "Helicóptero Tático 4×4", "left": "res://assets/sprites/air_sheets/heli_tactical_left.png", "right": "res://assets/sprites/air_sheets/heli_tactical_right.png", "crash": "res://assets/sprites/air_sheets/heli_tactical_crash.png"},
+	"rescue": {"name": "Helicóptero Comando 4×4", "left": "res://assets/sprites/air_sheets/heli_rescue_left.png", "right": "res://assets/sprites/air_sheets/heli_rescue_right.png", "crash": "res://assets/sprites/air_sheets/heli_tactical_crash.png"},
+}
+
+const CRASH_SHIP_MODELS := {
+	"stealth": {"name": "Caça Stealth (Queda 16q)", "sheet": "res://assets/sprites/air_sheets/ship_stealth_crash.png"},
+	"fighter": {"name": "Caça Interceptor (Queda 16q)", "sheet": "res://assets/sprites/air_sheets/ship_fighter_crash.png"},
+	"bomber": {"name": "Bombardeiro em Chamas (16q)", "sheet": "res://assets/sprites/air_sheets/ship_bomber_fire.png"},
+}
+
+# Drag-and-Drop Hybrid Plant Fusion Recipes (drag plant A onto plant B on the board!)
+const FUSIONS := {
+	"fusion_sol_pyro": {
+		"pair": ["solaris", "pyro"],
+		"name": "FUSÃO SOLAR-MAGMA 4K",
+		"tex": "res://assets/sprites/fusions/fusion_sol_pyro.png",
+		"norm": "res://assets/sprites/fusions/fusion_sol_pyro_n.png",
+		"hp": 1150.0,
+		"role": "fusion_sun_shooter",
+		"proj_type": "magma",
+		"damage": 72.0,
+		"interval": 1.35,
+		"sun_interval": 8.5,
+		"accent": Color(1.0, 0.62, 0.16),
+		"desc": "Gera Cometas Azuis + dispara bolas de magma explosivas!"
+	},
+	"fusion_crio_pred": {
+		"pair": ["crioflor", "carnivora"],
+		"name": "FUSÃO CRIO-ABISSAL 4K",
+		"tex": "res://assets/sprites/fusions/fusion_crio_pred.png",
+		"norm": "res://assets/sprites/fusions/fusion_crio_pred_n.png",
+		"hp": 1400.0,
+		"role": "fusion_crio_shooter",
+		"proj_type": "ice",
+		"damage": 64.0,
+		"interval": 1.25,
+		"shots": 2,
+		"accent": Color(0.55, 0.42, 1.0),
+		"desc": "Rajada criogênica dupla + devora inimigos próximos instantaneamente!"
+	},
+	"fusion_bio_nova": {
+		"pair": ["disparadora", "cereja_nova"],
+		"name": "FUSÃO BIO-SUPERNOVA 4K",
+		"tex": "res://assets/sprites/fusions/fusion_bio_nova.png",
+		"norm": "res://assets/sprites/fusions/fusion_bio_nova_n.png",
+		"hp": 1050.0,
+		"role": "shooter",
+		"proj_type": "magma",
+		"damage": 88.0,
+		"interval": 1.30,
+		"shots": 2,
+		"aa": true,
+		"accent": Color(1.0, 0.34, 0.22),
+		"desc": "Dispara sementes explosivas de Supernova em área (Terra + Ar)!"
+	},
+	"fusion_wall_aa": {
+		"pair": ["muralha", "serpente"],
+		"name": "FUSÃO MURALHA-CÓSMICA 4K",
+		"tex": "res://assets/sprites/fusions/fusion_wall_aa.png",
+		"norm": "res://assets/sprites/fusions/fusion_wall_aa_n.png",
+		"hp": 6800.0,
+		"role": "antiair",
+		"proj_type": "plasma",
+		"damage": 68.0,
+		"interval": 1.20,
+		"shots": 2,
+		"aa": true,
+		"thorns": 95.0,
+		"accent": Color(0.75, 0.45, 1.0),
+		"desc": "Barreira 6800 HP com espinhos + laser antiaéreo duplo!"
+	},
+	"fusion_aqua_crio": {
+		"pair": ["aqua", "crioflor"],
+		"name": "FUSÃO SANTUÁRIO GLACIAL 4K",
+		"tex": "res://assets/sprites/fusions/fusion_aqua_crio.png",
+		"norm": "res://assets/sprites/fusions/fusion_aqua_crio_n.png",
+		"hp": 1500.0,
+		"role": "shooter",
+		"proj_type": "ice",
+		"damage": 62.0,
+		"interval": 1.20,
+		"shots": 3,
+		"aa": true,
+		"aquatic": true,
+		"accent": Color(0.24, 0.96, 1.0),
+		"desc": "Rajada tripla criogênica antiaérea + bônus máximo na água!"
+	},
+	"fusion_pyro_bio": {
+		"pair": ["pyro", "disparadora"],
+		"name": "FUSÃO FÊNIX BOTÂNICA 4K",
+		"tex": "res://assets/sprites/fusions/fusion_pyro_bio.png",
+		"norm": "res://assets/sprites/fusions/fusion_pyro_bio_n.png",
+		"hp": 1250.0,
+		"role": "shooter",
+		"proj_type": "magma",
+		"damage": 76.0,
+		"interval": 1.18,
+		"shots": 3,
+		"aa": true,
+		"pyro": true,
+		"accent": Color(1.0, 0.46, 0.12),
+		"desc": "Rajada tripla incendiária antiaérea + aquece plantas 3×3!"
+	},
+}
 
 const SHOP_ITEMS := [
 	{"id": "start_sun", "name": "Bateria Hadouken", "desc": "+50 ⚡ extra no início de toda fase.", "max_lv": 3, "costs": [120, 260, 450], "accent": Color(0.28, 0.92, 1.0)},
@@ -56,6 +182,8 @@ const ACHIEVEMENT_DEFS := {
 	"mega_strike": {"name": "Cometa Lendário", "desc": "Dispare o Mega Hadouken 100% em combate.", "reward": 100},
 	"boss_slayer": {"name": "Caçador de Chefes", "desc": "Derrote qualquer Chefe Galáctico.", "reward": 150},
 	"volcano_hero": {"name": "Senhor de Mustafar", "desc": "Conclua a Fase 4 — Forja Vulcânica.", "reward": 300},
+	"ice_hero": {"name": "Defensor de Hoth", "desc": "Conclua a Fase 5 — Planeta Glacial de Hoth.", "reward": 350},
+	"galaxy_savior": {"name": "Libertador da Galáxia", "desc": "Vença a Fase 6 — Interior da Estrela Sombria!", "reward": 500},
 	"rich_commander": {"name": "Magnata Galáctico", "desc": "Acumule 500 Créditos Galácticos.", "reward": 120},
 }
 
@@ -63,7 +191,9 @@ const GUARDIAN_TIPS := {
 	1: "Guardião: \"Bem-vindo ao Posto dos Sóis Gêmeos! Plante Super Girassóis na primeira coluna e clique nos Cometas Azuis Hadouken!\"",
 	2: "Guardião: \"Alerta Aéreo na Tempestade Orbital! Use a Serpente Cósmica (5) e evolua plantas clicando nelas. Estoure os paraquedas no ar!\"",
 	3: "Guardião: \"Na Base Oceânica, plante o Guardião Oceânico (6) nos canais azuis (+35% dano!). Ative o ☄ MEGA (H) quando chegar a 100%!\"",
-	4: "Guardião: \"Calor extremo na Forja Vulcânica! O Guardião Piro (10) brilha na lava (+35% dano), mas use Gelo/Água para quebrar o Escudo de Calor do Chefe!\"",
+	4: "Guardião: \"Calor extremo na Forja Vulcânica! O Guardião Piro (0) brilha na lava (+35% dano), mas use Gelo/Água para quebrar o Escudo de Calor do Chefe!\"",
+	5: "Guardião: \"Nevasca em Hoth! Rajadas congelam suas plantas — clique nelas para descongelar OU plante o Guardião Piro (0) ao lado para aquecer em área 3×3!\"",
+	6: "Guardião: \"GRANDE FINAL na Estrela Sombria! Portais Quânticos teletransportam inimigos entre faixas — proteja TODAS as linhas contra o Imperador!\"",
 }
 
 const PLANTS := {
@@ -484,6 +614,92 @@ const ALIENS := {
 		"normal": "res://assets/sprites/aliens/alien_lava_boss_n.png",
 		"rim": Color(1.0, 0.32, 0.08, 1.0)
 	},
+	"ice_trooper": {
+		"id": "ice_trooper",
+		"name": "Batedor Glacial Blindado",
+		"hp": 760.0,
+		"speed": 42.0,
+		"dps": 115.0,
+		"score": 380,
+		"scale": 1.18,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/aliens/alien_ice_trooper.png",
+		"normal": "res://assets/sprites/aliens/alien_ice_trooper_n.png",
+		"rim": Color(0.62, 0.92, 1.0, 0.88)
+	},
+	"ice_walker": {
+		"id": "ice_walker",
+		"name": "Colosso Artilheiro Glacial",
+		"hp": 2650.0,
+		"speed": 20.0,
+		"dps": 185.0,
+		"score": 960,
+		"scale": 1.44,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_ice_walker.png",
+		"normal": "res://assets/sprites/vehicles/veh_ice_walker_n.png",
+		"rim": Color(0.42, 0.88, 1.0, 0.92)
+	},
+	"ice_boss": {
+		"id": "ice_boss",
+		"name": "TITÃ DE GELO IMPERIAL",
+		"hp": 7800.0,
+		"speed": 17.0,
+		"dps": 285.0,
+		"score": 5500,
+		"scale": 1.76,
+		"boss": true,
+		"vehicle": false,
+		"frost_aura": true,
+		"texture": "res://assets/sprites/aliens/alien_ice_boss.png",
+		"normal": "res://assets/sprites/aliens/alien_ice_boss_n.png",
+		"rim": Color(0.35, 0.94, 1.0, 1.0)
+	},
+	"dark_guard": {
+		"id": "dark_guard",
+		"name": "Aranha-Assalto Sombria",
+		"hp": 920.0,
+		"speed": 48.0,
+		"dps": 130.0,
+		"score": 450,
+		"scale": 1.20,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/aliens/alien_dark_guard.png",
+		"normal": "res://assets/sprites/aliens/alien_dark_guard_n.png",
+		"rim": Color(0.96, 0.24, 0.88, 0.90)
+	},
+	"quantum_tank": {
+		"id": "quantum_tank",
+		"name": "Fortaleza-Aranha Quântica",
+		"hp": 3200.0,
+		"speed": 21.0,
+		"dps": 210.0,
+		"score": 1200,
+		"scale": 1.48,
+		"boss": false,
+		"vehicle": true,
+		"texture": "res://assets/sprites/vehicles/veh_quantum_tank.png",
+		"normal": "res://assets/sprites/vehicles/veh_quantum_tank_n.png",
+		"rim": Color(1.0, 0.22, 0.78, 0.94)
+	},
+	"emperor_boss": {
+		"id": "emperor_boss",
+		"name": "IMPERADOR DA ESTRELA SOMBRIA",
+		"hp": 9800.0,
+		"speed": 17.0,
+		"dps": 310.0,
+		"score": 8000,
+		"scale": 1.82,
+		"boss": true,
+		"vehicle": false,
+		"quantum_boss": true,
+		"texture": "res://assets/sprites/aliens/alien_emperor_boss.png",
+		"normal": "res://assets/sprites/aliens/alien_emperor_boss_n.png",
+		"rim": Color(1.0, 0.16, 0.82, 1.0)
+	},
 }
 
 const STAGE1_WAVES := [
@@ -544,6 +760,35 @@ const STAGE4_WAVES := [
 ]
 
 
+# STAGE 5: Glacial Planet of Hoth (Dynamic Blizzards freezing plants + Pyro 3x3 heat melt + Glacial Walkers + Ice Titan Boss!)
+const STAGE5_WAVES := [
+	{"delay": 9.0, "huge": false, "boss": false, "air": "supply_drop", "spawns": ["ice_trooper", "trooper"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "blizzard", "label": "❄ NEVASCA EM HOTH! CLIQUE NA PLANTA CONGELADA OU USE PIRO 4K!", "spawns": ["ice_trooper", "heavy", "ice_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_snow_crash", "label": "CRUZADOR GLACIAL DETECTADO! COMETA HADOUKEN EM ROTA!", "spawns": ["ice_walker", "ice_trooper", "droid"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "helicopter", "spawns": ["ice_trooper", "bounty", "ice_walker", "ice_trooper"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "blizzard", "label": "GRANDE OFENSIVA GLACIAL — COLOSSOS ARTILHEIROS AVANÇANDO!", "spawns": ["ice_walker", "ice_trooper", "tank", "ice_walker", "bounty", "ice_trooper"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_snow_crash", "spawns": ["ice_walker", "ice_trooper", "droid", "heavy"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "blizzard", "spawns": ["ice_trooper", "ice_walker", "bounty", "ice_trooper", "ice_walker"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "helicopter", "spawns": ["ice_walker", "tank", "ice_trooper", "bounty", "droid"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_snow_crash", "spawns": ["ice_walker", "ice_walker", "ice_trooper", "bounty", "ice_trooper"]},
+	{"delay": 18.0, "huge": true, "boss": true, "air": "blizzard", "label": "ONDA FINAL FASE 5 — TITÃ DE GELO IMPERIAL!", "spawns": ["ice_walker", "ice_trooper", "ice_boss", "ice_walker", "bounty", "ice_trooper"]},
+]
+
+# STAGE 6: GRAND FINALE — Interior of the Dark Star (Quantum Portals teleporting enemies + Dreadnought Portal Ship + Dark Star Emperor!)
+const STAGE6_WAVES := [
+	{"delay": 9.0, "huge": false, "boss": false, "air": "supply_drop", "spawns": ["dark_guard", "bounty"]},
+	{"delay": 14.0, "huge": false, "boss": false, "air": "quantum_portal", "label": "🌀 PORTAIS QUÂNTICOS ABERTOS! INVASORES TELETRANSPORTANDO!", "spawns": ["dark_guard", "lava_trooper", "dark_guard"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_dread_crash", "label": "NAVE-PORTAL QUÂNTICA IMPERIAL DETECTADA!", "spawns": ["quantum_tank", "dark_guard", "ice_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "quantum_portal", "spawns": ["dark_guard", "quantum_tank", "bounty", "dark_guard"]},
+	{"delay": 17.0, "huge": true, "boss": false, "air": "helicopter", "label": "GRANDE ATAQUE IMPERIAL — FORTALEZAS QUÂNTICAS EM MARCHA!", "spawns": ["quantum_tank", "dark_guard", "lava_tank", "ice_walker", "dark_guard", "bounty"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "ship_dread_crash", "spawns": ["quantum_tank", "dark_guard", "ice_trooper", "lava_trooper"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "quantum_portal", "spawns": ["dark_guard", "quantum_tank", "dark_guard", "quantum_tank", "bounty"]},
+	{"delay": 15.0, "huge": false, "boss": false, "air": "ship_dread_crash", "spawns": ["quantum_tank", "lava_tank", "dark_guard", "ice_walker", "dark_guard"]},
+	{"delay": 16.0, "huge": false, "boss": false, "air": "quantum_portal", "spawns": ["quantum_tank", "quantum_tank", "dark_guard", "bounty", "dark_guard"]},
+	{"delay": 19.0, "huge": true, "boss": true, "air": "ship_dread_crash", "label": "⚔ GRANDE FINAL GALÁCTICO — IMPERADOR DA ESTRELA SOMBRIA! ⚔", "spawns": ["quantum_tank", "dark_guard", "emperor_boss", "quantum_tank", "dark_guard", "bounty"]},
+]
+
+
 func _ready() -> void:
 	load_save()
 
@@ -556,12 +801,28 @@ func is_lava_row(row: int) -> bool:
 	return current_stage == 4 and (row in STAGE4_LAVA_ROWS)
 
 
+func is_ice_row(row: int) -> bool:
+	return current_stage == 5 and (row in STAGE5_ICE_ROWS)
+
+
+func is_quantum_row(row: int) -> bool:
+	return current_stage == 6 and (row in STAGE6_QUANTUM_ROWS)
+
+
 func get_stage_waves() -> Array:
-	if current_stage == 4:
-		return STAGE4_WAVES
-	if current_stage == 3:
-		return STAGE3_WAVES
-	return STAGE2_WAVES if current_stage == 2 else STAGE1_WAVES
+	match current_stage:
+		6:
+			return STAGE6_WAVES
+		5:
+			return STAGE5_WAVES
+		4:
+			return STAGE4_WAVES
+		3:
+			return STAGE3_WAVES
+		2:
+			return STAGE2_WAVES
+		_:
+			return STAGE1_WAVES
 
 
 func get_max_food_slots() -> int:
@@ -570,6 +831,34 @@ func get_max_food_slots() -> int:
 
 func get_cd_mult() -> float:
 	return maxf(0.55, 1.0 - 0.12 * float(upgrades.get("fast_cd", 0)))
+
+
+func get_fusion_id(id_a: String, id_b: String) -> String:
+	for fid in FUSIONS.keys():
+		var pair: Array = FUSIONS[fid]["pair"]
+		if (pair[0] == id_a and pair[1] == id_b) or (pair[0] == id_b and pair[1] == id_a):
+			return fid
+	return ""
+
+
+func get_active_mower_id() -> String:
+	if custom_mower != "AUTO" and MOWER_MODELS.has(custom_mower):
+		return custom_mower
+	return "mower_stage%d" % clampi(current_stage, 1, 6)
+
+
+func get_active_heli_id(seed_idx: int = 0) -> String:
+	if custom_heli != "AUTO" and HELI_MODELS.has(custom_heli):
+		return custom_heli
+	var keys := ["chinook", "tactical", "rescue"]
+	return keys[(current_stage + seed_idx) % keys.size()]
+
+
+func get_active_crash_ship_id(seed_idx: int = 0) -> String:
+	if custom_ship != "AUTO" and CRASH_SHIP_MODELS.has(custom_ship):
+		return custom_ship
+	var keys := ["stealth", "fighter", "bomber"]
+	return keys[(current_stage + seed_idx) % keys.size()]
 
 
 func unlock_achievement(aid: String) -> bool:
@@ -679,6 +968,8 @@ func load_save() -> void:
 		stage2_cleared = bool(parsed.get("stage2_cleared", false))
 		stage3_cleared = bool(parsed.get("stage3_cleared", false))
 		stage4_cleared = bool(parsed.get("stage4_cleared", false))
+		stage5_cleared = bool(parsed.get("stage5_cleared", false))
+		stage6_cleared = bool(parsed.get("stage6_cleared", false))
 		auto_comet = bool(parsed.get("auto_comet", false))
 		perf_mode = bool(parsed.get("perf_mode", false))
 		vol_bgm = float(parsed.get("vol_bgm", 0.85))
@@ -692,6 +983,9 @@ func load_save() -> void:
 		campaign_stage = int(parsed.get("campaign_stage", 1))
 		menu_theme_pref = str(parsed.get("menu_theme_pref", "AUTO"))
 		difficulty = str(parsed.get("difficulty", "NORMAL"))
+		custom_mower = str(parsed.get("custom_mower", "AUTO"))
+		custom_heli = str(parsed.get("custom_heli", "AUTO"))
+		custom_ship = str(parsed.get("custom_ship", "AUTO"))
 
 
 func save_progress() -> void:
@@ -702,6 +996,8 @@ func save_progress() -> void:
 		"stage2_cleared": stage2_cleared,
 		"stage3_cleared": stage3_cleared,
 		"stage4_cleared": stage4_cleared,
+		"stage5_cleared": stage5_cleared,
+		"stage6_cleared": stage6_cleared,
 		"auto_comet": auto_comet,
 		"perf_mode": perf_mode,
 		"vol_bgm": vol_bgm,
@@ -712,6 +1008,9 @@ func save_progress() -> void:
 		"campaign_stage": campaign_stage,
 		"menu_theme_pref": menu_theme_pref,
 		"difficulty": difficulty,
+		"custom_mower": custom_mower,
+		"custom_heli": custom_heli,
+		"custom_ship": custom_ship,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:

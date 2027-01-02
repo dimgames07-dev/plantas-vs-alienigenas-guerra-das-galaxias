@@ -15,15 +15,10 @@
 ## ✅ v1.3.0 — Fase 3: Base Oceânica Orbital + Cipó Lento 25 Quadros + 5 Melhorias AAA
 - **Novo Cipó Lento 25 Quadros (`6.0s`) + Áudio Sincronizado (`sfx_vine_grow.wav`)**, Paraquedas 4K 100% transparentes entre as cordas, **Fase 3 — Base Oceânica Orbital 4K** (2 canais aquáticos animados, Guardião Oceânico 4K, Leviatã Crustáceo Supremo), Barra Especial `☄ MEGA HADOUKEN (H)`, Seletor Visual de Fases 4K e botão `🧲 AUTO`.
 
-## ✅ v1.4.0 — Fase 4: Forja Vulcânica de Mustafar + 6 Melhorias AAA Completas (Atual)
-- **Fase 4 — *Forja Vulcânica de Mustafar* 4K:** cenário vulcânico com 2 Fendas de Lava animadas via shader, Chuva de Meteoros interceptáveis, **10º Defensor 4K (*Guardião Piro-Vulcânico*, 3 evoluções, magma explosivo com +35% dano na lava)**, **Escorpião Incinerador**, **Tanque Forja de Lava**, **Nave Bombardeira de Magma** e Chefe **`SENHOR DA FORJA OBSIDIANA`** (com Escudo de Calor quebrável por gelo/água!).
-- **⚡ Adubo Cósmico (*Plant Food*, tecla `F`):** inimigos brilhantes derrubam Cápsulas Cósmicas que disparam ataques supremos cinematográficos de 3s para cada defensor!
-- **💥 Projéteis, Mísseis & Explosões 4K Reais** extraídos diretamente da `Biblioteca DimGames®`.
-- **👆 Menu Radial Rápido:** clicar/tocar em qualquer planta já plantada abre mini-menu flutuante com `⬆ EVOLUIR`, `⚡ ADUBO` e `⛏ PÁ`.
-- **🗣️ Retrato do Guardião com Dicas Táticas + Entrada Cinematográfica dos Chefes** (com sirene e ponto fraco).
-- **🪙 Créditos Galácticos, Loja de Melhorias Permanentes & 6 Conquistas Galácticas** salvos no perfil.
-- **🎚️ Sliders de Volume Separados (Música / SFX / Vozes) + Modo `4K ULTRA` / `MOBILE 60 FPS`** em Opções.
+## ✅ v1.4.0 — Fase 4: Forja Vulcânica de Mustafar + 6 Melhorias AAA Completas
+- Fase 4 *Mustafar* 4K (2 Fendas de Lava + Guardião Piro 4K + Senhor da Forja Obsidiana), ⚡ Adubo Cósmico (`F`), Projéteis/Mísseis/Explosões 4K reais, 👆 Menu Radial Rápido, 🗣️ Retrato do Guardião + Entrada de Chefes, 🪙 Loja Galáctica & Conquistas e 🎚️ Sliders de Volume / Mobile 60 FPS.
 
-## 🚀 v1.5.0 — Próxima Atualização (Planejada)
-- **Fase 5 — Planeta Glacial de Hoth 4K** (nevasca dinâmica, Planta Brasa-Solar `3×3`, AT-AT Glacial e Chefe Titã de Gelo Imperial).
-- **Fase 6 — Interior da Estrela Sombria 4K** (Portais Quânticos & Grande Final contra o Imperador Sombrio).
+## ✅ v1.5.0 — CAMPANHA GALÁCTICA COMPLETA (6/6 Fases: Fase 5 Hoth & Fase 6 Estrela Sombria!) — Atual
+- **❄️ FASE 5 — *Planeta Glacial de Hoth* 4K:** cenário ártico nevado com 2 faixas de gelo espelhado animadas, **Nevasca Dinâmica** congelando plantas (descongele clicando ou aqueça automaticamente `3×3` com o Guardião Piro 4K!), *Batedor Glacial*, *Colosso Artilheiro Glacial*, *Cruzador Glacial* e Chefe **`TITÃ DE GELO IMPERIAL`**!
+- **🌌 FASE 6 — *Interior da Estrela Sombria* 4K (GRANDE FINAL!):** hangar espacial estrelado com 2 condutos quânticos neon, **Portais Quânticos giratórios** que teletransportam inimigos entre faixas, *Aranha-Assalto Sombria*, *Fortaleza-Aranha Quântica*, **Nave-Portal Quântica Imperial** e Grande Chefe Final **`IMPERADOR DA ESTRELA SOMBRIA`** (com Fúria Sombria aos `50%` HP!) → **Tela Épica `🏆 GALÁXIA LIBERTADA — 6/6 FASES CONCLUÍDAS!`**!
+- **Seletor Visual de Fases 4K em Grade `3×2` (6 Fases)** + **Almanaque 4K com 10 Defensores & 20 Invasores/Chefes** + **8 Conquistas Galácticas**!
