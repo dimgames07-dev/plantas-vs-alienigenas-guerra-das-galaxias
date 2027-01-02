@@ -6,11 +6,11 @@ const SAVE_PATH := "user://pva_guerra_galaxias_save.json"
 
 const ROWS := 5
 const COLS := 9
-const TOTAL_STAGES := 48 # 8 Refúgios × 6 Fases cada!
+const TOTAL_STAGES := 54 # 9 Refúgios × 6 Fases cada!
 
-# 8 Capítulos / Refúgios do Planeta (6 Fases cada = 48 Fases!)
+# 9 Capítulos / Refúgios do Planeta (6 Fases cada = 54 Fases!)
 # Refúgio 1 (Fases 1-6): Ataque Direita -> Esquerda (Casa à Esquerda)
-# Refúgios 2-8 (Fases 7-48): Ataque ESQUERDA -> DIREITA (Instalação/Refúgio à Direita!)
+# Refúgios 2-9 (Fases 7-54): Ataque ESQUERDA -> DIREITA (Instalação/Refúgio à Direita!)
 const REFUGES := [
 	{
 		"id": 1, "name": "REFÚGIO 1 — CASA NO DESERTO & GALÁXIA", "short": "1. DESERTO",
@@ -33,49 +33,56 @@ const REFUGES := [
 		"desc": "AÇÃO ESQ ▶ DIR! Caverna subterrânea alagada no centro do planeta — bônus máximo para Aqua 4K!"
 	},
 	{
-		"id": 5, "name": "REFÚGIO 5 — SETOR GLACIAL (DIA & NOITE)", "short": "5. GLACIAL",
-		"stages": [25, 26, 27, 28, 29, 30], "dir": 1, "accent": Color(0.55, 0.90, 1.0),
-		"desc": "AÇÃO ESQ ▶ DIR! Fases 25–27 no Dia Congelado e 28–30 na Noite Congelada sob Aurora Boreal!"
+		"id": 5, "name": "REFÚGIO 5 — ABISMO SUBMERSO (100% SUBAQUÁTICO)", "short": "5. SUBMERSO",
+		"stages": [25, 26, 27, 28, 29, 30], "dir": 1, "accent": Color(0.12, 0.86, 1.0),
+		"desc": "AÇÃO ESQ ▶ DIR 100% EMBAIXO D'ÁGUA! Peixes, arraias, roupa de mergulho, mergulhadores com arpão e submarinos!"
 	},
 	{
-		"id": 6, "name": "REFÚGIO 6 — SETOR NOTURNO (SÓ À NOITE)", "short": "6. NOTURNO",
-		"stages": [31, 32, 33, 34, 35, 36], "dir": 1, "accent": Color(0.62, 0.54, 1.0),
+		"id": 6, "name": "REFÚGIO 6 — SETOR GLACIAL (DIA & NOITE)", "short": "6. GLACIAL",
+		"stages": [31, 32, 33, 34, 35, 36], "dir": 1, "accent": Color(0.55, 0.90, 1.0),
+		"desc": "AÇÃO ESQ ▶ DIR! Fases 31–33 no Dia Congelado e 34–36 na Noite Congelada sob Aurora Boreal!"
+	},
+	{
+		"id": 7, "name": "REFÚGIO 7 — SETOR NOTURNO (SÓ À NOITE)", "short": "7. NOTURNO",
+		"stages": [37, 38, 39, 40, 41, 42], "dir": 1, "accent": Color(0.62, 0.54, 1.0),
 		"desc": "AÇÃO ESQ ▶ DIR! 6 Fases 100% noturnas sob holofotes e névoa lunar — Super Girassóis são vitais!"
 	},
 	{
-		"id": 7, "name": "REFÚGIO 7 — INSTALAÇÃO ABANDONADA ERMA", "short": "7. ERMO",
-		"stages": [37, 38, 39, 40, 41, 42], "dir": 1, "accent": Color(0.86, 0.72, 0.48),
+		"id": 8, "name": "REFÚGIO 8 — INSTALAÇÃO ABANDONADA ERMA", "short": "8. ERMO",
+		"stages": [43, 44, 45, 46, 47, 48], "dir": 1, "accent": Color(0.86, 0.72, 0.48),
 		"desc": "AÇÃO ESQ ▶ DIR! Complexo abandonado em lugar ermo cercado por frotas aéreas, tanques e paraquedistas!"
 	},
 	{
-		"id": 8, "name": "REFÚGIO 8 — FORTALEZA TECNOLÓGICA (FINAL)", "short": "8. FORTALEZA",
-		"stages": [43, 44, 45, 46, 47, 48], "dir": 1, "accent": Color(0.32, 0.96, 1.0),
+		"id": 9, "name": "REFÚGIO 9 — FORTALEZA TECNOLÓGICA (FINAL)", "short": "9. FORTALEZA",
+		"stages": [49, 50, 51, 52, 53, 54], "dir": 1, "accent": Color(0.32, 0.96, 1.0),
 		"desc": "AÇÃO ESQ ▶ DIR! GRANDE FINAL na Fortaleza Tecnológica Suprema do Planeta — Portais e Batalha Final!"
 	},
 ]
 
-# 14 Cenários jogáveis (usados na Campanha 48 Fases, Modo Infinito e Boss Rush!)
+# 15 Cenários jogáveis (usados na Campanha 54 Fases, Modo Infinito e Boss Rush!)
+# farmer_foot = ponto EXATO no chão/piso sólido onde as botas do Fazendeiro encostam (ZERO flutuação!)
 const ARENAS := {
-	"desert": {"name": "Deserto dos Sóis Gêmeos", "bg": "res://assets/backgrounds/stage1_arena_4k.png", "dir": -1, "bgm": "bgm_stage1", "mower": "mower_stage1", "hazard": "none", "night": false, "grid": {"top_y": 488.0, "bot_y": 979.0, "top_xl": 511.0, "top_xr": 1413.0, "bot_xl": 178.0, "bot_xr": 1743.0, "k": 0.68}},
-	"storm": {"name": "Metrópole Tempestade Orbital", "bg": "res://assets/backgrounds/stage2_arena_4k.png", "dir": -1, "bgm": "bgm_stage2", "mower": "mower_stage2", "hazard": "air", "night": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
-	"ocean": {"name": "Base Oceânica Orbital", "bg": "res://assets/backgrounds/stage3_arena_4k.png", "dir": -1, "bgm": "bgm_stage3", "mower": "mower_stage3", "hazard": "water", "night": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
-	"mustafar": {"name": "Forja Vulcânica Mustafar", "bg": "res://assets/backgrounds/stage4_arena_4k.png", "dir": -1, "bgm": "bgm_stage4", "mower": "mower_stage4", "hazard": "lava", "night": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
-	"hoth": {"name": "Planeta Glacial de Hoth", "bg": "res://assets/backgrounds/stage5_arena_4k.png", "dir": -1, "bgm": "bgm_stage5", "mower": "mower_stage5", "hazard": "ice", "night": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
-	"darkstar": {"name": "Interior da Estrela Sombria", "bg": "res://assets/backgrounds/stage6_arena_4k.png", "dir": -1, "bgm": "bgm_stage6", "mower": "mower_stage6", "hazard": "quantum", "night": true, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
-	"mountain_gate": {"name": "Pé da Montanha (Entrada)", "bg": "res://assets/backgrounds/refuge2_mountain_gate.jpg", "dir": 1, "bgm": "bgm_stage2", "mower": "mower_stage7", "hazard": "air", "night": false, "grid": {"top_y": 580.0, "bot_y": 910.0, "top_xl": 480.0, "top_xr": 1360.0, "bot_xl": 240.0, "bot_xr": 1590.0, "k": 0.72}},
-	"mountain_lava": {"name": "Caverna de Lavas (Montanha)", "bg": "res://assets/backgrounds/refuge3_mountain_lava.jpg", "dir": 1, "bgm": "bgm_stage4", "mower": "mower_stage4", "hazard": "lava", "night": false, "grid": {"top_y": 478.0, "bot_y": 830.0, "top_xl": 510.0, "top_xr": 1375.0, "bot_xl": 335.0, "bot_xr": 1605.0, "k": 0.74}},
-	"submerged_core": {"name": "Centro da Terra Alagado", "bg": "res://assets/backgrounds/refuge4_submerged_core.jpg", "dir": 1, "bgm": "bgm_stage3", "mower": "mower_stage8", "hazard": "water", "night": false, "grid": {"top_y": 505.0, "bot_y": 850.0, "top_xl": 495.0, "top_xr": 1395.0, "bot_xl": 295.0, "bot_xr": 1615.0, "k": 0.74}},
-	"frozen_day": {"name": "Refúgio Glacial (Dia)", "bg": "res://assets/backgrounds/refuge5_frozen_day.jpg", "dir": 1, "bgm": "bgm_stage5", "mower": "mower_stage12", "hazard": "ice", "night": false, "grid": {"top_y": 500.0, "bot_y": 870.0, "top_xl": 555.0, "top_xr": 1355.0, "bot_xl": 325.0, "bot_xr": 1565.0, "k": 0.72}},
-	"frozen_night": {"name": "Refúgio Glacial (Noite Aurora)", "bg": "res://assets/backgrounds/refuge5_frozen_night.jpg", "dir": 1, "bgm": "bgm_stage5", "mower": "mower_stage12", "hazard": "ice", "night": true, "grid": {"top_y": 550.0, "bot_y": 945.0, "top_xl": 420.0, "top_xr": 1275.0, "bot_xl": 345.0, "bot_xr": 1615.0, "k": 0.74}},
-	"night_frontier": {"name": "Setor Noturno (Só à Noite)", "bg": "res://assets/backgrounds/refuge6_night_frontier.jpg", "dir": 1, "bgm": "bgm_stage6", "mower": "mower_stage9", "hazard": "night", "night": true, "grid": {"top_y": 460.0, "bot_y": 925.0, "top_xl": 420.0, "top_xr": 1255.0, "bot_xl": 275.0, "bot_xr": 1590.0, "k": 0.74}},
-	"abandoned_outpost": {"name": "Instalação Abandonada Erma", "bg": "res://assets/backgrounds/refuge7_abandoned_outpost.jpg", "dir": 1, "bgm": "bgm_stage2", "mower": "mower_stage11", "hazard": "air", "night": false, "grid": {"top_y": 535.0, "bot_y": 920.0, "top_xl": 465.0, "top_xr": 1365.0, "bot_xl": 270.0, "bot_xr": 1605.0, "k": 0.72}},
-	"tech_fortress": {"name": "Fortaleza Tecnológica Suprema", "bg": "res://assets/backgrounds/refuge8_tech_fortress.jpg", "dir": 1, "bgm": "bgm_stage6", "mower": "mower_stage10", "hazard": "quantum", "night": true, "grid": {"top_y": 525.0, "bot_y": 915.0, "top_xl": 470.0, "top_xr": 1365.0, "bot_xl": 275.0, "bot_xr": 1605.0, "k": 0.73}},
+	"desert": {"name": "Deserto dos Sóis Gêmeos", "bg": "res://assets/backgrounds/stage1_arena_4k.png", "dir": -1, "bgm": "bgm_stage1", "mower": "mower_stage1", "hazard": "none", "night": false, "farmer_foot": Vector2(210.0, 622.0), "farmer_scale": 0.27, "farmer_flip": false, "grid": {"top_y": 488.0, "bot_y": 979.0, "top_xl": 511.0, "top_xr": 1413.0, "bot_xl": 178.0, "bot_xr": 1743.0, "k": 0.68}},
+	"storm": {"name": "Metrópole Tempestade Orbital", "bg": "res://assets/backgrounds/stage2_arena_4k.png", "dir": -1, "bgm": "bgm_stage2", "mower": "mower_stage2", "hazard": "air", "night": false, "farmer_foot": Vector2(270.0, 650.0), "farmer_scale": 0.28, "farmer_flip": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
+	"ocean": {"name": "Base Oceânica Orbital", "bg": "res://assets/backgrounds/stage3_arena_4k.png", "dir": -1, "bgm": "bgm_stage3", "mower": "mower_stage3", "hazard": "water", "night": false, "farmer_foot": Vector2(270.0, 650.0), "farmer_scale": 0.28, "farmer_flip": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
+	"mustafar": {"name": "Forja Vulcânica Mustafar", "bg": "res://assets/backgrounds/stage4_arena_4k.png", "dir": -1, "bgm": "bgm_stage4", "mower": "mower_stage4", "hazard": "lava", "night": false, "farmer_foot": Vector2(270.0, 650.0), "farmer_scale": 0.28, "farmer_flip": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
+	"hoth": {"name": "Planeta Glacial de Hoth", "bg": "res://assets/backgrounds/stage5_arena_4k.png", "dir": -1, "bgm": "bgm_stage5", "mower": "mower_stage5", "hazard": "ice", "night": false, "farmer_foot": Vector2(270.0, 650.0), "farmer_scale": 0.28, "farmer_flip": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
+	"darkstar": {"name": "Interior da Estrela Sombria", "bg": "res://assets/backgrounds/stage6_arena_4k.png", "dir": -1, "bgm": "bgm_stage6", "mower": "mower_stage6", "hazard": "quantum", "night": true, "farmer_foot": Vector2(270.0, 650.0), "farmer_scale": 0.28, "farmer_flip": false, "grid": {"top_y": 587.0, "bot_y": 979.0, "top_xl": 587.0, "top_xr": 1328.0, "bot_xl": 306.0, "bot_xr": 1610.0, "k": 0.72}},
+	"mountain_gate": {"name": "Pé da Montanha (Entrada)", "bg": "res://assets/backgrounds/refuge2_mountain_gate.jpg", "dir": 1, "bgm": "bgm_stage2", "mower": "mower_stage7", "hazard": "air", "night": false, "farmer_foot": Vector2(1720.0, 815.0), "farmer_scale": 0.28, "farmer_flip": true, "grid": {"top_y": 580.0, "bot_y": 910.0, "top_xl": 480.0, "top_xr": 1360.0, "bot_xl": 240.0, "bot_xr": 1590.0, "k": 0.72}},
+	"mountain_lava": {"name": "Caverna de Lavas (Montanha)", "bg": "res://assets/backgrounds/refuge3_mountain_lava.jpg", "dir": 1, "bgm": "bgm_stage4", "mower": "mower_stage4", "hazard": "lava", "night": false, "farmer_foot": Vector2(1690.0, 710.0), "farmer_scale": 0.26, "farmer_flip": true, "grid": {"top_y": 478.0, "bot_y": 830.0, "top_xl": 510.0, "top_xr": 1375.0, "bot_xl": 335.0, "bot_xr": 1605.0, "k": 0.74}},
+	"submerged_core": {"name": "Centro da Terra Alagado", "bg": "res://assets/backgrounds/refuge4_submerged_core.jpg", "dir": 1, "bgm": "bgm_stage3", "mower": "mower_stage8", "hazard": "water", "night": false, "farmer_foot": Vector2(1650.0, 675.0), "farmer_scale": 0.26, "farmer_flip": true, "grid": {"top_y": 505.0, "bot_y": 850.0, "top_xl": 495.0, "top_xr": 1395.0, "bot_xl": 295.0, "bot_xr": 1615.0, "k": 0.74}},
+	"deep_abyss": {"name": "Abismo Submerso (100% Subaquático)", "bg": "res://assets/backgrounds/refuge5_deep_abyss.jpg", "dir": 1, "bgm": "bgm_stage3", "mower": "mower_stage13", "hazard": "underwater", "night": false, "farmer_diver": true, "farmer_foot": Vector2(1665.0, 695.0), "farmer_scale": 0.30, "farmer_flip": false, "grid": {"top_y": 412.0, "bot_y": 890.0, "top_xl": 468.0, "top_xr": 1418.0, "bot_xl": 345.0, "bot_xr": 1562.0, "k": 0.78}},
+	"frozen_day": {"name": "Refúgio Glacial (Dia)", "bg": "res://assets/backgrounds/refuge5_frozen_day.jpg", "dir": 1, "bgm": "bgm_stage5", "mower": "mower_stage12", "hazard": "ice", "night": false, "farmer_foot": Vector2(1605.0, 645.0), "farmer_scale": 0.25, "farmer_flip": true, "grid": {"top_y": 500.0, "bot_y": 870.0, "top_xl": 555.0, "top_xr": 1355.0, "bot_xl": 325.0, "bot_xr": 1565.0, "k": 0.72}},
+	"frozen_night": {"name": "Refúgio Glacial (Noite Aurora)", "bg": "res://assets/backgrounds/refuge5_frozen_night.jpg", "dir": 1, "bgm": "bgm_stage5", "mower": "mower_stage12", "hazard": "ice", "night": true, "farmer_foot": Vector2(1590.0, 640.0), "farmer_scale": 0.25, "farmer_flip": true, "grid": {"top_y": 550.0, "bot_y": 945.0, "top_xl": 420.0, "top_xr": 1275.0, "bot_xl": 345.0, "bot_xr": 1615.0, "k": 0.74}},
+	"night_frontier": {"name": "Setor Noturno (Só à Noite)", "bg": "res://assets/backgrounds/refuge6_night_frontier.jpg", "dir": 1, "bgm": "bgm_stage6", "mower": "mower_stage9", "hazard": "night", "night": true, "farmer_foot": Vector2(1570.0, 615.0), "farmer_scale": 0.25, "farmer_flip": true, "grid": {"top_y": 460.0, "bot_y": 925.0, "top_xl": 420.0, "top_xr": 1255.0, "bot_xl": 275.0, "bot_xr": 1590.0, "k": 0.74}},
+	"abandoned_outpost": {"name": "Instalação Abandonada Erma", "bg": "res://assets/backgrounds/refuge7_abandoned_outpost.jpg", "dir": 1, "bgm": "bgm_stage2", "mower": "mower_stage11", "hazard": "air", "night": false, "farmer_foot": Vector2(1690.0, 825.0), "farmer_scale": 0.28, "farmer_flip": true, "grid": {"top_y": 535.0, "bot_y": 920.0, "top_xl": 465.0, "top_xr": 1365.0, "bot_xl": 270.0, "bot_xr": 1605.0, "k": 0.72}},
+	"tech_fortress": {"name": "Fortaleza Tecnológica Suprema", "bg": "res://assets/backgrounds/refuge8_tech_fortress.jpg", "dir": 1, "bgm": "bgm_stage6", "mower": "mower_stage10", "hazard": "quantum", "night": true, "farmer_foot": Vector2(1705.0, 835.0), "farmer_scale": 0.28, "farmer_flip": true, "grid": {"top_y": 525.0, "bot_y": 915.0, "top_xl": 470.0, "top_xr": 1365.0, "bot_xl": 275.0, "bot_xr": 1605.0, "k": 0.73}},
 }
 
 const ARENA_ORDER := [
 	"desert", "storm", "ocean", "mustafar", "hoth", "darkstar",
-	"mountain_gate", "mountain_lava", "submerged_core", "frozen_day",
-	"frozen_night", "night_frontier", "abandoned_outpost", "tech_fortress"
+	"mountain_gate", "mountain_lava", "submerged_core", "deep_abyss",
+	"frozen_day", "frozen_night", "night_frontier", "abandoned_outpost", "tech_fortress"
 ]
 
 const STAGE3_WATER_ROWS := [1, 3]
@@ -134,6 +141,7 @@ const MOWER_MODELS := {
 	"mower_stage10": {"name": "Guardião Ômega Tech", "tex": "res://assets/sprites/mowers/mower_stage10.png", "norm": "res://assets/sprites/mowers/mower_stage10_n.png", "rim": Color(1.0, 0.88, 0.48, 0.95)},
 	"mower_stage11": {"name": "Hover-Valkyrie Cyber", "tex": "res://assets/sprites/mowers/mower_stage11.png", "norm": "res://assets/sprites/mowers/mower_stage11_n.png", "rim": Color(0.32, 0.92, 1.0, 0.94)},
 	"mower_stage12": {"name": "Explorer Ártico Polar", "tex": "res://assets/sprites/mowers/mower_stage12.png", "norm": "res://assets/sprites/mowers/mower_stage12_n.png", "rim": Color(0.76, 0.96, 1.0, 0.92)},
+	"mower_stage13": {"name": "Submarino Torpedo Abissal", "tex": "res://assets/sprites/mowers/mower_stage13.png", "norm": "res://assets/sprites/mowers/mower_stage13_n.png", "rim": Color(1.0, 0.56, 0.16, 0.95)},
 }
 
 const HELI_MODELS := {
@@ -277,7 +285,7 @@ const ACHIEVEMENT_DEFS := {
 	"boss_rush_king": {"name": "Rei do Boss Rush 4K", "desc": "Derrote todos os 6 Chefes em sequência no Boss Rush!", "reward": 600},
 	"endless_10": {"name": "Sobrevivente Infinito", "desc": "Chegue à Onda 10 no Modo Infinito Galáctico.", "reward": 350},
 	"refuge_mountain": {"name": "Guardião da Montanha", "desc": "Vença o Refúgio 2 (Entrada da Montanha).", "reward": 300},
-	"fortress_savior": {"name": "Salvador do Planeta 48/48", "desc": "Conclua a Fase 48 — Fortaleza Tecnológica Suprema!", "reward": 1000},
+	"fortress_savior": {"name": "Salvador do Planeta 54/54", "desc": "Conclua a Fase 54 — Fortaleza Tecnológica Suprema!", "reward": 1000},
 }
 
 const GUARDIAN_TIPS := {
@@ -285,10 +293,11 @@ const GUARDIAN_TIPS := {
 	2: "Guardião: \"Refúgio 2 — Pé da Montanha! Atenção: agora os invasores vêm da ESQUERDA para a DIREITA tentando invadir a instalação!\"",
 	3: "Guardião: \"Refúgio 3 — Caverna de Lavas! Invasão ESQ ▶ DIR sobre rios de magma. Piro 4K e Fusão Tripla brilham aqui!\"",
 	4: "Guardião: \"Refúgio 4 — Centro da Terra Alagado! O Guardião Oceânico (6) e a Fusão Leviatã Crio-Abissal dominam as faixas d'água!\"",
-	5: "Guardião: \"Refúgio 5 — Setor Glacial! Fases 25–27 no Dia Congelado e 28–30 na Noite sob Aurora Boreal. Descongele plantas com cliques ou Piro 4K!\"",
-	6: "Guardião: \"Refúgio 6 — Setor Noturno! Poucos cometas caem à noite — monte uma linha forte de Super Girassóis o quanto antes!\"",
-	7: "Guardião: \"Refúgio 7 — Instalação Abandonada Erma! Ataques combinados de tanques, helicópteros 4×4 e paraquedistas vindos da esquerda!\"",
-	8: "Guardião: \"REFÚGIO 8 — FORTALEZA TECNOLÓGICA SUPREMA! A batalha final pelo planeta: use Fusões Triplas e Adubo Cósmico contra o Imperador!\"",
+	5: "Guardião: \"REFÚGIO 5 — ABISMO SUBMERSO 100% EMBAIXO D'ÁGUA! Traje de mergulho ativado: mergulhadores com arpão, submarinos e vida marinha!\"",
+	6: "Guardião: \"Refúgio 6 — Setor Glacial! Fases 31–33 no Dia Congelado e 34–36 na Noite sob Aurora Boreal. Descongele plantas com cliques ou Piro 4K!\"",
+	7: "Guardião: \"Refúgio 7 — Setor Noturno! Poucos cometas caem à noite — monte uma linha forte de Super Girassóis o quanto antes!\"",
+	8: "Guardião: \"Refúgio 8 — Instalação Abandonada Erma! Ataques combinados de tanques, helicópteros 4×4 e paraquedistas vindos da esquerda!\"",
+	9: "Guardião: \"REFÚGIO 9 — FORTALEZA TECNOLÓGICA SUPREMA! A batalha final pelo planeta: use Fusões Triplas e Adubo Cósmico contra o Imperador!\"",
 }
 
 const PLANTS := {
@@ -428,6 +437,11 @@ const ALIENS := {
 	"frozen_yeti": {"id": "frozen_yeti", "name": "Colosso Congelado Punho-Gelo", "hp": 2150.0, "speed": 28.0, "dps": 175.0, "score": 880, "scale": 1.50, "boss": false, "vehicle": false, "sheet_4x4": "res://assets/sprites/undead_sheets/frozen_yeti_4x4.png", "emerge_frames": 5, "emerge_mid": true, "texture": "res://assets/sprites/undead_sheets/frozen_yeti_4x4.png", "normal": "res://assets/sprites/aliens/alien_ice_boss_n.png", "rim": Color(0.38, 0.94, 1.0, 0.96)},
 	"frozen_skull": {"id": "frozen_skull", "name": "Crânio-Espectro de Gelo", "hp": 640.0, "speed": 62.0, "dps": 115.0, "score": 460, "scale": 1.24, "boss": false, "vehicle": false, "sheet_4x4": "res://assets/sprites/undead_sheets/frozen_skull_4x4.png", "emerge_frames": 5, "emerge_mid": true, "floating": true, "texture": "res://assets/sprites/undead_sheets/frozen_skull_4x4.png", "normal": "res://assets/sprites/aliens/alien_ice_trooper_n.png", "rim": Color(0.35, 0.96, 1.0, 1.0)},
 	"frozen_brute": {"id": "frozen_brute", "name": "Gigante Glacial com Clava", "hp": 2300.0, "speed": 25.0, "dps": 195.0, "score": 940, "scale": 1.54, "boss": false, "vehicle": false, "sheet_4x4": "res://assets/sprites/undead_sheets/frozen_brute_4x4.png", "emerge_frames": 5, "emerge_mid": true, "texture": "res://assets/sprites/undead_sheets/frozen_brute_4x4.png", "normal": "res://assets/sprites/aliens/alien_ice_boss_n.png", "rim": Color(0.65, 0.92, 1.0, 0.94)},
+	# NEW REFUGE 5 (100% UNDERWATER) DIVERS WITH HARPOONS, AQUATIC VEHICLES & ABYSSAL CREATURES!
+	"diver_harpoon": {"id": "diver_harpoon", "name": "Mergulhador Imperial (Arpão)", "hp": 540.0, "speed": 46.0, "dps": 98.0, "score": 340, "scale": 1.24, "boss": false, "vehicle": false, "aquatic": true, "swimmer": true, "ranged_harpoon": true, "harpoon_cd": 3.4, "harpoon_dmg": 55.0, "texture": "res://assets/sprites/aquatic/alien_diver_harpoon.png", "normal": "res://assets/sprites/aquatic/alien_diver_harpoon_n.png", "rim": Color(0.18, 0.96, 1.0, 0.90)},
+	"diver_heavy": {"id": "diver_heavy", "name": "Demolidor de Escafandro (Arpão 2×)", "hp": 1680.0, "speed": 27.0, "dps": 148.0, "score": 680, "scale": 1.38, "boss": false, "vehicle": false, "aquatic": true, "ranged_harpoon": true, "harpoon_cd": 2.9, "harpoon_dmg": 88.0, "texture": "res://assets/sprites/aquatic/alien_diver_heavy.png", "normal": "res://assets/sprites/aquatic/alien_diver_heavy_n.png", "rim": Color(1.0, 0.42, 0.24, 0.90)},
+	"abyss_kraken": {"id": "abyss_kraken", "name": "Kraken Predador Abissal", "hp": 1240.0, "speed": 56.0, "dps": 135.0, "score": 590, "scale": 1.40, "boss": false, "vehicle": false, "aquatic": true, "swimmer": true, "texture": "res://assets/sprites/aquatic/alien_abyss_kraken.png", "normal": "res://assets/sprites/aquatic/alien_abyss_kraken_n.png", "rim": Color(1.0, 0.34, 0.32, 0.92)},
+	"sub_assault": {"id": "sub_assault", "name": "Submarino Stealth de Assalto", "hp": 2250.0, "speed": 31.0, "dps": 172.0, "score": 880, "scale": 1.46, "boss": false, "vehicle": true, "aquatic": true, "swimmer": true, "ranged_harpoon": true, "harpoon_cd": 3.2, "harpoon_dmg": 96.0, "texture": "res://assets/sprites/aquatic/sub_stealth.png", "normal": "res://assets/sprites/aquatic/sub_stealth_n.png", "rim": Color(0.24, 0.94, 1.0, 0.92)},
 }
 
 # Classic hand-crafted waves for Refuge 1 (Stages 1..6)
@@ -526,7 +540,7 @@ func _ready() -> void:
 
 func get_refuge_for_stage(stg: int = -1) -> int:
 	var s := current_stage if stg < 0 else stg
-	return clampi(int((s - 1) / 6) + 1, 1, 8)
+	return clampi(int((s - 1) / 6) + 1, 1, 9)
 
 
 func get_substage_index(stg: int = -1) -> int:
@@ -553,10 +567,11 @@ func get_arena_id_for_stage(stg: int = -1) -> String:
 		2: return "mountain_gate"
 		3: return "mountain_lava"
 		4: return "submerged_core"
-		5: return "frozen_day" if sub <= 3 else "frozen_night"
-		6: return "night_frontier"
-		7: return "abandoned_outpost"
-		8: return "tech_fortress"
+		5: return "deep_abyss"
+		6: return "frozen_day" if sub <= 3 else "frozen_night"
+		7: return "night_frontier"
+		8: return "abandoned_outpost"
+		9: return "tech_fortress"
 	return "desert"
 
 
@@ -571,6 +586,10 @@ func is_left_to_right() -> bool:
 
 func is_night_arena() -> bool:
 	return bool(get_active_arena().get("night", false))
+
+
+func is_underwater_arena() -> bool:
+	return str(get_active_arena().get("hazard", "")) == "underwater"
 
 
 func get_stage_display_name(stg: int = -1) -> String:
@@ -623,7 +642,10 @@ func get_cleared_count() -> int:
 
 
 func is_water_row(row: int) -> bool:
-	return str(get_active_arena().get("hazard", "")) == "water" and (row in STAGE3_WATER_ROWS)
+	var hz := str(get_active_arena().get("hazard", ""))
+	if hz == "underwater":
+		return true
+	return hz == "water" and (row in STAGE3_WATER_ROWS)
 
 
 func is_lava_row(row: int) -> bool:
@@ -674,27 +696,32 @@ func _build_refuge_stage_waves(stg: int) -> Array:
 			pool_heavy = ["dino_lava_rex", "mammoth_flame", "lava_tank"]
 			boss_id = "lava_boss"
 			air_main = "meteor_shower"; air_crash = "ship_magma_crash"
-		4: # Centro da Terra Alagado
+		4: # Centro da Terra Alagado (mantido exatamente como estava!)
 			pool_basic = ["aqua_raider", "aqua_armored", "skel_shield", "bounty"]
 			pool_heavy = ["aqua_armored", "tank", "walker"]
 			boss_id = "aqua_boss"
 			air_main = "helicopter"; air_crash = "ship_ice_crash"
-		5: # Glacial Dia & Noite (Zumbis Congelados + Bloco de Gelo + Crânio-Espectro + Colosso + Gigante!)
+		5: # NOVO REFÚGIO 5 — ABISMO SUBMERSO 100% EMBAIXO D'ÁGUA (Mergulhadores c/ Arpão, Submarinos & Kraken!)
+			pool_basic = ["diver_harpoon", "abyss_kraken", "aqua_raider", "diver_heavy"]
+			pool_heavy = ["sub_assault", "diver_heavy", "aqua_armored", "abyss_kraken"]
+			boss_id = "aqua_boss"
+			air_main = "helicopter"; air_crash = "ship_ice_crash"
+		6: # Glacial Dia & Noite (Zumbis Congelados + Bloco de Gelo + Crânio-Espectro + Colosso + Gigante!)
 			pool_basic = ["frozen_walker", "frozen_block", "frozen_skull", "ice_trooper"]
 			pool_heavy = ["frozen_yeti", "frozen_brute", "mammoth_skel", "ice_walker"]
 			boss_id = "ice_boss"
 			air_main = "blizzard"; air_crash = "ship_snow_crash"
-		6: # Setor Noturno (Cavaleiros em Chamas + Crânios-Espectros + Esqueletos Subterrâneos à Noite!)
+		7: # Setor Noturno (Cavaleiros em Chamas + Crânios-Espectros + Esqueletos Subterrâneos à Noite!)
 			pool_basic = ["skel_flame_rider", "frozen_skull", "skel_soldier", "dark_guard", "skel_shield"]
 			pool_heavy = ["mammoth_skel", "quantum_tank", "dino_lava_rex"]
 			boss_id = "overlord"
 			air_main = "helicopter"; air_crash = "ship_dread_crash"
-		7: # Instalação Abandonada Erma
+		8: # Instalação Abandonada Erma
 			pool_basic = ["skel_soldier", "skel_flame_rider", "bounty", "skel_magma"]
 			pool_heavy = ["mammoth_flame", "dino_lava_rex", "lava_tank", "tank"]
 			boss_id = "mech_boss"
 			air_main = "bomber"; air_crash = "ship_comet_crash"
-		8: # Fortaleza Tecnológica Final!
+		9: # Fortaleza Tecnológica Final!
 			pool_basic = ["dark_guard", "skel_flame_rider", "skel_magma", "ice_trooper"]
 			pool_heavy = ["quantum_tank", "dino_lava_rex", "mammoth_flame", "ice_walker"]
 			boss_id = "emperor_boss"
@@ -715,8 +742,8 @@ func _build_refuge_stage_waves(stg: int) -> Array:
 				sp.append(pool_basic[(wi + j + ref) % pool_basic.size()])
 		if is_boss:
 			sp.append(boss_id if sub == 6 else ("overlord" if ref < 5 else boss_id))
-			if stg == 48:
-				sp.append("lava_boss") # Epic dual-commander finale on Stage 48!
+			if stg == 54:
+				sp.append("lava_boss") # Epic dual-commander finale on Stage 54!
 		var air_ev := ""
 		if wi == 0:
 			air_ev = "supply_drop"
@@ -730,7 +757,7 @@ func _build_refuge_stage_waves(stg: int) -> Array:
 		if is_boss:
 			lbl = "⚔ CHEFE DO REFÚGIO %d — %s!" % [ref, str(ALIENS[boss_id]["name"])]
 		elif is_mid:
-			lbl = "GRANDE ONDA — INVASÃO ESQ ▶ DIR NO REFÚGIO %d!" % ref
+			lbl = "🌊 GRANDE ONDA SUBMERSA — SUBMARINOS & MERGULHADORES!" if ref == 5 else ("GRANDE ONDA — INVASÃO ESQ ▶ DIR NO REFÚGIO %d!" % ref)
 		waves.append({
 			"delay": 9.0 if wi == 0 else (17.0 if (is_mid or is_last) else 14.0),
 			"huge": is_mid or is_last,
@@ -743,8 +770,8 @@ func _build_refuge_stage_waves(stg: int) -> Array:
 
 
 func generate_endless_wave(wave_num: int) -> Dictionary:
-	var all_basic := ["trooper", "heavy", "droid", "bounty", "skel_soldier", "skel_shield", "skel_flame_rider", "skel_magma", "frozen_walker", "frozen_block", "aqua_raider", "lava_trooper", "ice_trooper", "dark_guard"]
-	var all_heavy := ["walker", "tank", "dino_lava_rex", "mammoth_flame", "mammoth_skel", "frozen_yeti", "aqua_armored", "lava_tank", "ice_walker", "quantum_tank"]
+	var all_basic := ["trooper", "heavy", "droid", "bounty", "skel_soldier", "skel_shield", "skel_flame_rider", "skel_magma", "diver_harpoon", "abyss_kraken", "frozen_walker", "frozen_block", "aqua_raider", "lava_trooper", "ice_trooper", "dark_guard"]
+	var all_heavy := ["walker", "tank", "sub_assault", "diver_heavy", "dino_lava_rex", "mammoth_flame", "mammoth_skel", "frozen_yeti", "aqua_armored", "lava_tank", "ice_walker", "quantum_tank"]
 	var all_boss := ["overlord", "mech_boss", "aqua_boss", "lava_boss", "ice_boss", "emperor_boss"]
 	var is_boss := (wave_num % 5 == 0)
 	var is_huge := (wave_num % 3 == 0) or is_boss

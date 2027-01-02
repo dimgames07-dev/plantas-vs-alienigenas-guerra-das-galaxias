@@ -12,8 +12,13 @@ var pre_match_seen_this_run: bool = false
 var movie_stage: Node2D
 var movie_actors: Dictionary = {}
 var farmer_node: Node2D
+var farmer_pivot: Node2D
 var farmer_sprite: Sprite2D
 var farmer_react_timer: float = 0.0
+var farmer_bubble_cd: float = 0.0
+var enemy_harpoons: Array = [] # Harpoons fired by underwater divers & stealth subs!
+var marine_wildlife: Array = [] # Fish, manta rays, squid, jellyfish & octopus swimming in Refuge 5!
+var underwater_bubbles: Array = [] # Ambient rising oxygen bubbles in underwater arena!
 var drag_source_cell: Vector2i = Vector2i(-1, -1)
 var drag_active: bool = false
 var drag_mouse_pos: Vector2 = Vector2.ZERO
@@ -301,9 +306,50 @@ func _run_qa_capture() -> void:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_refuge2_mountain_ltr.png")
 
-	# 7. LIVE BOSS RUSH 4K on REFUGE 8 (Tech Fortress Grand Finale — Stage 48!)
+	# 6B. NEW REFUGE 5 — 100% UNDERWATER ABYSS (Stage 25):
+	#     Farmer in Deep-Sea Diving Suit standing firmly on airlock metal deck,
+	#     Fish/Mantas/Jellyfish swimming, Plants in Oxygen Bubbles, Harpoon Divers + Submarines!
+	GameData.game_mode = "ADVENTURE"
+	GameData.current_stage = 25
+	GameData.auto_comet = true
+	_start_stage1()
+	sun_energy = 4800
+	mega_charge = 100.0
+	plant_food_count = 3
+	_try_place_plant("solaris", 0, 7)
+	_try_place_plant("disparadora", 1, 6)
+	_try_place_plant("aqua", 2, 7)
+	if grid[2][7] != null:
+		_apply_fusion_to_plant(grid[2][7], "triple_abyssal_storm")
+	_try_place_plant("muralha", 3, 6)
+	_try_place_plant("pyro", 4, 7)
+	sun_energy = 600
+	for k in cooldowns.keys():
+		cooldowns[k] = 0.0
+	_spawn_alien("diver_harpoon", 1, false)
+	_spawn_alien("diver_heavy", 2, false)
+	_spawn_alien("abyss_kraken", 0, false)
+	_spawn_alien("sub_assault", 3, false)
+	aliens[0]["x"] = 620.0; aliens[0]["node"].position.x = 620.0
+	aliens[1]["x"] = 510.0; aliens[1]["node"].position.x = 510.0
+	aliens[2]["x"] = 740.0; aliens[2]["node"].position.x = 740.0
+	aliens[3]["x"] = 470.0; aliens[3]["node"].position.x = 470.0
+	_spawn_enemy_harpoon(1, Vector2(720.0, GameData.row_center_y(1) - 18.0), 55.0)
+	_spawn_enemy_harpoon(2, Vector2(650.0, GameData.row_center_y(2) - 18.0), 88.0)
+	_spawn_air_unit("helicopter", false)
+	if not air_units.is_empty():
+		air_units[0]["pos"] = Vector2(960.0, 228.0)
+		air_units[0]["node"].position = air_units[0]["pos"]
+	floating_texts.clear()
+	banner_box.visible = false
+	_update_hud()
+	for _i in range(6):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_refuge5_underwater.png")
+
+	# 7. LIVE BOSS RUSH 4K on REFUGE 9 (Tech Fortress Grand Finale — Stage 54!)
 	GameData.game_mode = "BOSS_RUSH"
-	GameData.current_stage = 48
+	GameData.current_stage = 54
 	_start_stage1()
 	sun_energy = 4800
 	_try_place_plant("pyro", 2, 7)
@@ -345,8 +391,35 @@ func _preload_textures() -> void:
 		"res://assets/ui/iniciar_root_4k.png",
 		"res://assets/sprites/props/farmer_guardian.png",
 		"res://assets/sprites/props/farmer_guardian_n.png",
+		"res://assets/sprites/props/farmer_diver_4k.png",
+		"res://assets/sprites/props/farmer_diver_4k_n.png",
 		"res://assets/sprites/props/prop_boulder_4k.png",
 		"res://assets/sprites/props/prop_boulder_4k_n.png",
+		"res://assets/backgrounds/refuge5_deep_abyss.jpg",
+		"res://assets/sprites/mowers/mower_stage13.png",
+		"res://assets/sprites/mowers/mower_stage13_n.png",
+		"res://assets/sprites/aquatic/alien_diver_harpoon.png",
+		"res://assets/sprites/aquatic/alien_diver_harpoon_n.png",
+		"res://assets/sprites/aquatic/alien_diver_heavy.png",
+		"res://assets/sprites/aquatic/alien_diver_heavy_n.png",
+		"res://assets/sprites/aquatic/alien_abyss_kraken.png",
+		"res://assets/sprites/aquatic/alien_abyss_kraken_n.png",
+		"res://assets/sprites/aquatic/sub_stealth.png",
+		"res://assets/sprites/aquatic/sub_stealth_n.png",
+		"res://assets/sprites/aquatic/sub_military.png",
+		"res://assets/sprites/aquatic/sub_military_n.png",
+		"res://assets/sprites/aquatic/sub_recon.png",
+		"res://assets/sprites/aquatic/sub_recon_n.png",
+		"res://assets/sprites/aquatic/sub_yellow.png",
+		"res://assets/sprites/aquatic/sub_yellow_n.png",
+		"res://assets/sprites/aquatic/sub_blue.png",
+		"res://assets/sprites/aquatic/sub_blue_n.png",
+		"res://assets/sprites/aquatic/marine_fish.png",
+		"res://assets/sprites/aquatic/marine_manta.png",
+		"res://assets/sprites/aquatic/marine_squid.png",
+		"res://assets/sprites/aquatic/marine_jelly.png",
+		"res://assets/sprites/aquatic/marine_octopus.png",
+		"res://assets/sprites/aquatic/proj_harpoon.png",
 		"res://assets/sprites/vfx/vfx_crater.png",
 		"res://assets/sprites/vfx/vfx_boom_00.png",
 		"res://assets/sprites/vfx/vfx_boom_01.png",
@@ -576,7 +649,7 @@ func _build_splash_ui() -> void:
 	vb.add_child(lbl)
 
 	var sub := Label.new()
-	sub.text = "EXPANSÃO GALÁCTICA 4K • 8 REFÚGIOS (48 FASES) • INFINITO & BOSS RUSH"
+	sub.text = "EXPANSÃO GALÁCTICA 4K • 9 REFÚGIOS (54 FASES) • SUBMERSO, INFINITO & BOSS RUSH"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.add_theme_color_override("font_color", Color(0.72, 0.86, 0.98))
@@ -827,7 +900,7 @@ func _open_garage() -> void:
 
 	# 1. House Defense Line Protectors (AUTO per refuge or choose ANY of the 12 4K models!)
 	var h_m := Label.new()
-	h_m.text = "🚗 12 PROTETORES DE CASA/INSTALAÇÃO (AUTO POR REFÚGIO OU ESCOLHA): ATUAL = " + ("AUTO POR REFÚGIO" if GameData.custom_mower == "AUTO" else str(GameData.MOWER_MODELS[GameData.custom_mower]["name"]))
+	h_m.text = "🚗 13 PROTETORES DE CASA/INSTALAÇÃO (AUTO POR REFÚGIO OU ESCOLHA): ATUAL = " + ("AUTO POR REFÚGIO" if GameData.custom_mower == "AUTO" else str(GameData.MOWER_MODELS[GameData.custom_mower]["name"]))
 	h_m.add_theme_font_size_override("font_size", 17)
 	h_m.add_theme_color_override("font_color", Color(0.98, 0.88, 0.42))
 	vb.add_child(h_m)
@@ -1223,7 +1296,7 @@ func _open_stage_selector() -> void:
 
 	var cleared_cnt := GameData.get_cleared_count()
 	var ttl := Label.new()
-	ttl.text = "MAPA GALÁCTICO 4K — 8 REFÚGIOS (48 FASES • %d/48 CONCLUÍDAS)" % cleared_cnt
+	ttl.text = "MAPA GALÁCTICO 4K — 9 REFÚGIOS (54 FASES • %d/54 CONCLUÍDAS)" % cleared_cnt
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ttl.add_theme_font_override("font", font_display)
 	ttl.add_theme_font_size_override("font_size", 38)
@@ -1237,15 +1310,15 @@ func _open_stage_selector() -> void:
 	)
 	top.add_child(b_close)
 
-	# 8 Refuge Chapter Tabs!
+	# 9 Refuge Chapter Tabs!
 	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 8)
+	tab_row.add_theme_constant_override("separation", 6)
 	vb.add_child(tab_row)
 	for ref_d in GameData.REFUGES:
 		var rid: int = int(ref_d["id"])
 		var rcol: Color = ref_d["accent"]
 		var is_tab: bool = (selected_refuge_tab == rid)
-		var tb := _make_button(str(ref_d["short"]), 210, 48, Color(0.12, 0.28, 0.36) if is_tab else Color(0.06, 0.09, 0.16), Color(1.0, 0.94, 0.42) if is_tab else rcol, 16)
+		var tb := _make_button(str(ref_d["short"]), 186, 48, Color(0.12, 0.28, 0.36) if is_tab else Color(0.06, 0.09, 0.16), Color(1.0, 0.94, 0.42) if is_tab else rcol, 15)
 		tb.pressed.connect(func():
 			AudioMgr.play_sfx("click")
 			selected_refuge_tab = rid
@@ -1386,7 +1459,7 @@ func _open_endless_panel() -> void:
 	body.add_child(left_v)
 
 	var h_pl := Label.new()
-	h_pl.text = "🌍 ESCOLHA LIVREMENTE QUALQUER UM DOS 14 CENÁRIOS / REFÚGIOS 4K:"
+	h_pl.text = "🌍 ESCOLHA LIVREMENTE QUALQUER UM DOS 15 CENÁRIOS / REFÚGIOS 4K:"
 	h_pl.add_theme_font_size_override("font_size", 18)
 	h_pl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	left_v.add_child(h_pl)
@@ -1578,8 +1651,8 @@ func _refresh_menu_layout() -> void:
 	var base_slots: Array
 	if not is_m2:
 		main_slots = [
-			{"txt": "AVENTURA — 48 FASES", "sub": "8 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": _open_stage_selector},
-			{"txt": "♾ MODO INFINITO", "sub": "14 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1148, 376, 488, 102), "rot": -2.0, "cb": _open_endless_panel},
+			{"txt": "AVENTURA — 54 FASES", "sub": "9 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": _open_stage_selector},
+			{"txt": "♾ MODO INFINITO", "sub": "15 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1148, 376, 488, 102), "rot": -2.0, "cb": _open_endless_panel},
 			{"txt": "💀 BOSS RUSH 4K", "sub": "6 Chefes em Sequência + Bônus 🪙 Extra!", "rect": Rect2(1148, 514, 482, 98), "rot": 0.0, "cb": func(): _start_mode("BOSS_RUSH")},
 			{"txt": "ALMANAQUE 4K", "sub": "10 Defensores, 10 Fusões & 27 Invasores", "rect": Rect2(1148, 650, 476, 98), "rot": 2.0, "cb": _open_almanac},
 		]
@@ -1590,8 +1663,8 @@ func _refresh_menu_layout() -> void:
 		]
 	else:
 		main_slots = [
-			{"txt": "AVENTURA — 48 FASES", "sub": "8 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": _open_stage_selector},
-			{"txt": "♾ MODO INFINITO", "sub": "14 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1196, 268, 514, 104), "rot": -2.8, "cb": _open_endless_panel},
+			{"txt": "AVENTURA — 54 FASES", "sub": "9 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": _open_stage_selector},
+			{"txt": "♾ MODO INFINITO", "sub": "15 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1196, 268, 514, 104), "rot": -2.8, "cb": _open_endless_panel},
 			{"txt": "💀 BOSS RUSH 4K", "sub": "6 Chefes em Sequência + Bônus 🪙 Extra!", "rect": Rect2(1208, 392, 490, 102), "rot": -1.4, "cb": func(): _start_mode("BOSS_RUSH")},
 			{"txt": "ALMANAQUE 4K", "sub": "10 Defensores, 10 Fusões & 27 Invasores", "rect": Rect2(1218, 516, 468, 94), "rot": 0.0, "cb": _open_almanac},
 		]
@@ -2690,7 +2763,12 @@ func _clear_world() -> void:
 	spawn_queue.clear()
 	boss_active = {}
 	farmer_node = null
+	farmer_pivot = null
 	farmer_sprite = null
+	farmer_bubble_cd = 0.0
+	enemy_harpoons.clear()
+	marine_wildlife.clear()
+	underwater_bubbles.clear()
 	drag_active = false
 	drag_source_cell = Vector2i(-1, -1)
 	_close_radial()
@@ -2840,22 +2918,36 @@ func _start_stage1() -> void:
 			if sub_b >= 3 or GameData.game_mode == "ENDLESS":
 				_spawn_boulder(2, 2, true)
 
-	# Spawn 4K Frontier Farmer standing watch by the House (LEFT) or Refuge Installation Gate (RIGHT for LTR)!
+	# Spawn 4K Frontier Farmer firmly PLANTED on the real floor/deck of EACH scenario (ZERO floating!)
+	# In Refuge 5 Underwater Abyss, wears the full 4K Deep-Sea Diving Exosuit (farmer_diver_4k.png)!
+	var ar_now := GameData.get_active_arena()
+	var f_foot: Vector2 = ar_now.get("farmer_foot", Vector2(1720.0, 815.0) if ltr else Vector2(210.0, 622.0))
+	var f_sc: float = float(ar_now.get("farmer_scale", 0.27))
+	var f_flip: bool = bool(ar_now.get("farmer_flip", ltr))
+	var is_diver_f: bool = bool(ar_now.get("farmer_diver", false))
 	farmer_node = Node2D.new()
-	var f_pos := Vector2(1725.0, 610.0) if ltr else (Vector2(182.0, 560.0) if GameData.current_stage == 1 else Vector2(246.0, 615.0))
-	farmer_node.position = f_pos
-	farmer_node.z_index = int(f_pos.y) + 5
-	var f_sh := _make_shadow(96.0, 24.0)
-	f_sh.position = Vector2(0, 62.0)
+	farmer_node.position = f_foot
+	farmer_node.z_index = int(f_foot.y) + 6
+	var f_sh := _make_shadow(92.0 * (f_sc / 0.28), 22.0 * (f_sc / 0.28))
+	f_sh.position = Vector2(0.0, 2.0) # Grounded directly under both boots!
 	farmer_node.add_child(f_sh)
+	farmer_pivot = Node2D.new() # Pivot locked at boot soles (0, 0) so feet NEVER float!
+	farmer_node.add_child(farmer_pivot)
 	farmer_sprite = Sprite2D.new()
-	farmer_sprite.texture = _get_tex("res://assets/sprites/props/farmer_guardian.png")
-	farmer_sprite.flip_h = ltr
-	farmer_sprite.scale = Vector2(0.32, 0.32)
-	farmer_sprite.position = Vector2(0, -48.0)
-	farmer_sprite.material = _make_25d_mat("res://assets/sprites/props/farmer_guardian_n.png", Color(1.0, 0.86, 0.52, 0.72), 0.008, 2.2)
-	farmer_node.add_child(farmer_sprite)
+	var f_tex := "res://assets/sprites/props/farmer_diver_4k.png" if is_diver_f else "res://assets/sprites/props/farmer_guardian.png"
+	var f_norm := "res://assets/sprites/props/farmer_diver_4k_n.png" if is_diver_f else "res://assets/sprites/props/farmer_guardian_n.png"
+	var f_rim := Color(0.28, 0.96, 1.0, 0.85) if is_diver_f else Color(1.0, 0.86, 0.52, 0.72)
+	farmer_sprite.texture = _get_tex(f_tex)
+	farmer_sprite.flip_h = f_flip
+	farmer_sprite.scale = Vector2(f_sc, f_sc)
+	farmer_sprite.position = Vector2(0.0, -236.0 * f_sc) # Exact boot-sole grounding offset!
+	farmer_sprite.material = _make_25d_mat(f_norm, f_rim, 0.0, 0.0)
+	farmer_pivot.add_child(farmer_sprite)
 	world_layer.add_child(farmer_node)
+
+	# In Refuge 5 (100% Underwater Abyss), spawn living marine ecosystem: fish, manta rays, squid, jellyfish & bubbles!
+	if GameData.is_underwater_arena():
+		_spawn_underwater_ecosystem()
 
 	# Spawn 5 Refuge-Themed Base Defense Line Protectors (RIGHT door for LTR Refuges 2-8, LEFT door for Refuge 1!)
 	var mower_id := GameData.get_active_mower_id()
@@ -3641,7 +3733,18 @@ func _spawn_air_unit(kind: String, auto_comet: bool = false) -> void:
 	var heli_id := ""
 	var ship_crash_id := ""
 
-	if kind == "helicopter":
+	var is_uw := GameData.is_underwater_arena()
+	if is_uw:
+		# 100% UNDERWATER REFUGE 5: Submarines patrol upper ocean depths instead of aircraft!
+		var sub_pool := ["sub_military", "sub_blue", "sub_yellow"] if kind == "helicopter" else ["sub_stealth", "sub_recon"]
+		var sub_id: String = sub_pool[(wave_index + air_units.size()) % sub_pool.size()]
+		sp.texture = _get_tex("res://assets/sprites/aquatic/%s.png" % sub_id)
+		sp.flip_h = not go_right # Submarine sprites face RIGHT by default!
+		sp.scale = Vector2(0.56, 0.56)
+		sp.material = _make_25d_mat("res://assets/sprites/aquatic/%s_n.png" % sub_id, Color(0.24, 0.96, 1.0, 0.88), 0.006, 2.8)
+		spd = 112.0 if kind == "helicopter" else 104.0
+		AudioMgr.play_sfx("splash", -3.0, 0.06)
+	elif kind == "helicopter":
 		heli_id = GameData.get_active_heli_id(wave_index + air_units.size())
 		var hdef: Dictionary = GameData.HELI_MODELS[heli_id]
 		sp.texture = _get_tex(hdef["right"] if go_right else hdef["left"])
@@ -3701,6 +3804,7 @@ func _spawn_air_unit(kind: String, auto_comet: bool = false) -> void:
 
 	air_units.append({
 		"kind": kind,
+		"is_sub": is_uw,
 		"dir": 1.0 if go_right else -1.0,
 		"pos": start_pos,
 		"vel": Vector2(spd if go_right else -spd, 0.0),
@@ -3887,6 +3991,7 @@ func _spawn_alien(aid: String, row: int, force_mid_emerge: bool = false) -> void
 
 	var sp := Sprite2D.new()
 	sp.texture = _get_tex(adata["sheet_4x4"] if has_sheet else adata["texture"])
+	var right_facing_sprite: bool = aid in ["diver_harpoon", "diver_heavy", "abyss_kraken", "sub_assault"]
 	if has_sheet:
 		sp.hframes = 4
 		sp.vframes = 4
@@ -3895,7 +4000,7 @@ func _spawn_alien(aid: String, row: int, force_mid_emerge: bool = false) -> void
 		sp.scale = Vector2(sc, sc)
 		sp.position = Vector2(0, -30.0 * float(adata["scale"]) * dsc)
 	else:
-		sp.flip_h = ltr # Classic 4K sprites face LEFT by default!
+		sp.flip_h = (not ltr) if right_facing_sprite else ltr
 		sp.scale = Vector2(sc, sc)
 		sp.position = Vector2(0, -34.0 * float(adata["scale"]) * dsc)
 	var mat := _make_25d_mat(adata["normal"], adata["rim"], 0.0 if has_sheet else 0.014, 4.2 if aid == "droid" else 3.0)
@@ -3942,6 +4047,7 @@ func _spawn_alien(aid: String, row: int, force_mid_emerge: bool = false) -> void
 		"hit_flash": 0.0,
 		"walk_phase": randf() * TAU,
 		"bite_cd": 0.0,
+		"harpoon_cd": float(adata.get("harpoon_cd", 3.2)) * randf_range(0.55, 1.05),
 		"fx_cd": 0.0,
 		"node": node,
 		"sprite": sp,
@@ -3965,6 +4071,61 @@ func _spawn_alien(aid: String, row: int, force_mid_emerge: bool = false) -> void
 		boss_bar_lbl.text = "⚔ CHEFE: " + str(adata["name"]).to_upper()
 		boss_bar_fill.size.x = 800.0
 		_show_boss_intro(aid)
+
+
+func _spawn_enemy_harpoon(row: int, pos: Vector2, dmg: float) -> void:
+	var dir_h: float = 1.0 if GameData.is_left_to_right() else -1.0
+	enemy_harpoons.append({
+		"row": row,
+		"pos": pos,
+		"dir": dir_h,
+		"speed": 430.0,
+		"damage": dmg,
+		"life": 3.4,
+	})
+
+
+func _spawn_underwater_ecosystem() -> void:
+	# Spawn 11 photorealistic 4K fish, manta rays, glowing squid, jellyfish & octopus swimming freely!
+	var species := [
+		{"tex": "res://assets/sprites/aquatic/marine_manta.png", "y": 215.0, "sc": 0.42, "spd": 38.0, "dir": 1.0, "bob": 16.0, "z": 18, "alpha": 0.78},
+		{"tex": "res://assets/sprites/aquatic/marine_fish.png", "y": 255.0, "sc": 0.28, "spd": 54.0, "dir": 1.0, "bob": 10.0, "z": 22, "alpha": 0.85},
+		{"tex": "res://assets/sprites/aquatic/marine_fish.png", "y": 288.0, "sc": 0.22, "spd": 48.0, "dir": 1.0, "bob": 8.0, "z": 20, "alpha": 0.74},
+		{"tex": "res://assets/sprites/aquatic/marine_fish.png", "y": 335.0, "sc": 0.25, "spd": 62.0, "dir": -1.0, "bob": 11.0, "z": 24, "alpha": 0.82},
+		{"tex": "res://assets/sprites/aquatic/marine_squid.png", "y": 245.0, "sc": 0.30, "spd": 42.0, "dir": -1.0, "bob": 18.0, "z": 21, "alpha": 0.80},
+		{"tex": "res://assets/sprites/aquatic/marine_jelly.png", "y": 280.0, "sc": 0.32, "spd": 16.0, "dir": 1.0, "bob": 24.0, "z": 25, "alpha": 0.84},
+		{"tex": "res://assets/sprites/aquatic/marine_jelly.png", "y": 340.0, "sc": 0.24, "spd": 14.0, "dir": -1.0, "bob": 20.0, "z": 23, "alpha": 0.76},
+		{"tex": "res://assets/sprites/aquatic/marine_manta.png", "y": 318.0, "sc": 0.34, "spd": 32.0, "dir": -1.0, "bob": 14.0, "z": 19, "alpha": 0.70},
+		{"tex": "res://assets/sprites/aquatic/marine_octopus.png", "y": 955.0, "sc": 0.28, "spd": 20.0, "dir": 1.0, "bob": 6.0, "z": 985, "alpha": 0.88},
+		{"tex": "res://assets/sprites/aquatic/marine_fish.png", "y": 965.0, "sc": 0.26, "spd": 58.0, "dir": -1.0, "bob": 9.0, "z": 988, "alpha": 0.90},
+	]
+	for idx_m in range(species.size()):
+		var sd: Dictionary = species[idx_m]
+		var msp := Sprite2D.new()
+		msp.texture = _get_tex(sd["tex"])
+		msp.scale = Vector2(float(sd["sc"]), float(sd["sc"]))
+		msp.flip_h = (float(sd["dir"]) < 0.0)
+		msp.modulate = Color(0.86, 0.98, 1.0, float(sd["alpha"]))
+		var sx := lerpf(160.0, 1740.0, float(idx_m) / float(maxi(1, species.size() - 1)))
+		msp.position = Vector2(sx, float(sd["y"]))
+		msp.z_index = int(sd["z"])
+		world_layer.add_child(msp)
+		marine_wildlife.append({
+			"node": msp,
+			"x": sx,
+			"base_y": float(sd["y"]),
+			"spd": float(sd["spd"]),
+			"dir": float(sd["dir"]),
+			"bob": float(sd["bob"]),
+			"phase": randf() * TAU,
+		})
+	for _b in range(34):
+		underwater_bubbles.append({
+			"pos": Vector2(randf_range(80.0, 1840.0), randf_range(160.0, 1060.0)),
+			"r": randf_range(3.5, 11.5),
+			"spd": randf_range(36.0, 92.0),
+			"phase": randf() * TAU,
+		})
 
 
 func _spawn_projectile(row: int, pos: Vector2, ptype: String, dmg: float) -> void:
@@ -4182,22 +4343,27 @@ func _update_air_warfare(dt: float) -> void:
 					# Intact flying frames 0..3 of the 4x4 crash sheet
 					au["sprite"].frame = int(float(au["anim_t"]) * 6.0) % 4
 
-			# Auto cinematic Hadouken Comet Strike when cruiser enters central sky!
+			# Auto cinematic Hadouken Comet Strike when cruiser or enemy submarine enters central area!
 			if bool(au["auto_comet"]) and not bool(au["comet_called"]) and au["pos"].x < 1380.0 and au["pos"].x > 400.0:
 				au["comet_called"] = true
 				_spawn_comet_strike(au)
-				_show_banner("☄ COMETA AZUL HADOUKEN ATINGE A NAVE INIMIGA!", Color(0.32, 0.94, 1.0), 3.0)
+				_show_banner("☄ COMETA HADOUKEN ATINGE O SUBMARINO INIMIGO!" if bool(au.get("is_sub", false)) else "☄ COMETA AZUL HADOUKEN ATINGE A NAVE INIMIGA!", Color(0.32, 0.94, 1.0), 3.0)
 
-			# Drop paratroopers or bombs
+			# Underwater patrol submarines release continuous propeller bubbles!
+			if bool(au.get("is_sub", false)) and randf() < dt * 12.0:
+				var tail_dx: float = -88.0 if float(au.get("dir", 1.0)) > 0.0 else 88.0
+				_spawn_burst(au["pos"] + Vector2(tail_dx, 8.0), Color(0.55, 0.98, 1.0), 1)
+
+			# Drop paratroopers / underwater harpoon divers or bombs
 			if int(au["drops_left"]) > 0 and au["pos"].x < 1560.0 and au["pos"].x > 460.0:
 				au["drop_cd"] = float(au["drop_cd"]) - dt
 				if float(au["drop_cd"]) <= 0.0:
 					au["drops_left"] = int(au["drops_left"]) - 1
 					au["drop_cd"] = 2.1
 					var r_t := randi() % GameData.ROWS
-					var c_t := randi_range(3, 7)
+					var c_t := randi_range(2, 6) if GameData.is_left_to_right() else randi_range(3, 7)
 					if au["kind"] == "helicopter":
-						var ptype := "droid" if randf() < 0.35 else "trooper"
+						var ptype := "diver_harpoon" if bool(au.get("is_sub", false)) else ("droid" if randf() < 0.35 else "trooper")
 						_spawn_parachute(ptype, au["pos"] + Vector2(0, 32), r_t, c_t)
 					else:
 						_spawn_air_bomb(au["pos"] + Vector2(0, 36), r_t, c_t, au["kind"] == "ship_magma")
@@ -4770,6 +4936,8 @@ func _update_aliens(dt: float) -> void:
 							_spawn_burst(Vector2(float(a["x"]), float(a["y"]) - climb_y + 18.0), Color(0.74, 0.66, 0.54), 1)
 						break
 
+			var adef_mv: Dictionary = GameData.ALIENS[a["id"]]
+			var is_swim: bool = bool(adef_mv.get("swimmer", false))
 			if bool(a.get("has_sheet", false)):
 				var ef2: int = clampi(int(a.get("emerge_frames", 6)), 0, 12)
 				var walk_cnt: int = maxi(1, 16 - ef2)
@@ -4779,6 +4947,15 @@ func _update_aliens(dt: float) -> void:
 				a["x"] = float(a["x"]) + move_dir * float(a["speed"]) * spd_mult * climb_spd * dt
 				a["node"].position = Vector2(float(a["x"]), float(a["y"]) - climb_y)
 				a["sprite"].rotation = climb_rot
+			elif is_swim:
+				# Smooth underwater swimming motion (flippers/propeller bubbles + buoyant glide!)
+				a["walk_phase"] = float(a["walk_phase"]) + dt * 4.4 * spd_mult
+				var swim_sin: float = sin(float(a["walk_phase"]))
+				a["x"] = float(a["x"]) + move_dir * float(a["speed"]) * spd_mult * climb_spd * dt
+				a["node"].position = Vector2(float(a["x"]), float(a["y"]) - 14.0 + swim_sin * 11.0 - climb_y)
+				a["sprite"].rotation = climb_rot + cos(float(a["walk_phase"])) * 0.075
+				if randf() < dt * 7.5:
+					_spawn_burst(Vector2(float(a["x"]) - move_dir * 42.0, float(a["y"]) - 8.0), Color(0.55, 0.98, 1.0), 1)
 			else:
 				var prev_sin: float = sin(float(a["walk_phase"]))
 				var w_freq: float = (8.8 if a["id"] == "droid" else 6.0) * spd_mult
@@ -4794,6 +4971,25 @@ func _update_aliens(dt: float) -> void:
 					var dust_col := Color(0.45, 0.96, 1.0) if GameData.is_water_row(int(a["row"])) else (Color(0.92, 0.96, 1.0) if GameData.is_ice_row(int(a["row"])) else Color(0.76, 0.66, 0.52))
 					_spawn_burst(Vector2(float(a["x"]), float(a["y"]) + 24.0), dust_col, 2)
 			a["node"].z_index = int(a["y"]) + (14 if climbing_now else 2)
+
+			# Underwater Harpoon Divers & Stealth Subs fire plasma harpoons at plants ahead in their lane!
+			if bool(adef_mv.get("ranged_harpoon", false)):
+				a["harpoon_cd"] = float(a.get("harpoon_cd", 3.0)) - dt
+				if float(a["harpoon_cd"]) <= 0.0:
+					var has_target_p := false
+					for p_t in plants:
+						if int(p_t["row"]) == int(a["row"]) and str(p_t.get("role", "")) != "boulder":
+							var dx_h: float = (p_t["pos"].x - float(a["x"])) if ltr else (float(a["x"]) - p_t["pos"].x)
+							if dx_h > 75.0 and dx_h < 780.0:
+								has_target_p = true
+								break
+					if has_target_p:
+						a["harpoon_cd"] = float(adef_mv.get("harpoon_cd", 3.2))
+						_spawn_enemy_harpoon(int(a["row"]), Vector2(float(a["x"]) + move_dir * 46.0, float(a["y"]) - 22.0), float(adef_mv.get("harpoon_dmg", 55.0)))
+						AudioMgr.play_sfx("shoot", -6.0, 0.14)
+						_spawn_burst(Vector2(float(a["x"]) + move_dir * 52.0, float(a["y"]) - 22.0), Color(0.32, 0.96, 1.0), 4)
+					else:
+						a["harpoon_cd"] = 0.65
 
 		if float(a.get("portal_cd", 0.0)) > 0.0:
 			a["portal_cd"] = maxf(0.0, float(a["portal_cd"]) - dt)
@@ -4944,20 +5140,83 @@ func _update_fx(dt: float) -> void:
 		if u_d >= 1.0:
 			sp_d.queue_free()
 			death_anims.remove_at(i)
-	# Animate Frontier Farmer standing watch by the homestead door!
-	if farmer_sprite:
+	# Animate Frontier Farmer with feet LOCKED firmly on the ground/deck (ZERO floating!)
+	if farmer_pivot and farmer_sprite:
+		var ltr_f := GameData.is_left_to_right()
 		if farmer_react_timer > 0.0:
 			farmer_react_timer = maxf(0.0, farmer_react_timer - dt)
-			farmer_sprite.position.y = -48.0 - absf(sin(stage_elapsed * 14.0)) * 10.0
-			farmer_sprite.rotation = sin(stage_elapsed * 14.0) * 0.07
+			farmer_pivot.position.y = -absf(sin(stage_elapsed * 14.0)) * 10.0
+			farmer_pivot.scale = Vector2(1.0, 1.0)
+			farmer_pivot.rotation = sin(stage_elapsed * 14.0) * 0.045
 		else:
+			farmer_pivot.position.y = 0.0
 			var danger := false
 			for a in aliens:
-				if float(a["x"]) < 680.0:
+				if (ltr_f and float(a["x"]) > 1240.0) or (not ltr_f and float(a["x"]) < 680.0):
 					danger = true
 					break
-			farmer_sprite.position.y = -48.0 + sin(stage_elapsed * (6.5 if danger else 2.4)) * (4.0 if danger else 2.0)
-			farmer_sprite.rotation = (-0.06 if danger else 0.0) + sin(stage_elapsed * 2.4) * 0.015
+			var br: float = sin(stage_elapsed * (5.2 if danger else 2.2))
+			farmer_pivot.scale = Vector2(1.0 - br * 0.012, 1.0 + br * (0.024 if danger else 0.015))
+			farmer_pivot.rotation = ((-0.03 if ltr_f else 0.03) if danger else 0.0) + sin(stage_elapsed * 2.0) * 0.008
+		if GameData.is_underwater_arena():
+			farmer_bubble_cd -= dt
+			if farmer_bubble_cd <= 0.0:
+				farmer_bubble_cd = randf_range(0.55, 1.05)
+				underwater_bubbles.append({
+					"pos": farmer_node.position + Vector2(randf_range(-10, 10), -118.0),
+					"r": randf_range(4.0, 8.5),
+					"spd": randf_range(58.0, 96.0),
+					"phase": randf() * TAU,
+				})
+
+	# Update Underwater Marine Wildlife (Fish, Manta Rays, Squid, Jellyfish & Octopus!)
+	for mw in marine_wildlife:
+		mw["x"] = float(mw["x"]) + float(mw["dir"]) * float(mw["spd"]) * dt
+		if float(mw["dir"]) > 0.0 and float(mw["x"]) > 2060.0:
+			mw["x"] = -160.0
+		elif float(mw["dir"]) < 0.0 and float(mw["x"]) < -160.0:
+			mw["x"] = 2060.0
+		var msp: Sprite2D = mw["node"]
+		var ph := stage_elapsed * 2.2 + float(mw["phase"])
+		msp.position = Vector2(float(mw["x"]), float(mw["base_y"]) + sin(ph) * float(mw["bob"]))
+		msp.rotation = cos(ph) * 0.05
+
+	# Update Ambient Underwater Oxygen Bubbles
+	for ub in underwater_bubbles:
+		ub["pos"].y -= float(ub["spd"]) * dt
+		ub["pos"].x += sin(stage_elapsed * 3.0 + float(ub["phase"])) * 18.0 * dt
+		if ub["pos"].y < 110.0:
+			ub["pos"] = Vector2(randf_range(70.0, 1850.0), 1075.0)
+
+	# Update Enemy Harpoons fired by Underwater Divers & Stealth Submarines!
+	for i in range(enemy_harpoons.size() - 1, -1, -1):
+		var eh: Dictionary = enemy_harpoons[i]
+		eh["pos"].x += float(eh["dir"]) * float(eh["speed"]) * dt
+		eh["life"] = float(eh["life"]) - dt
+		if randf() < dt * 18.0:
+			_spawn_burst(eh["pos"], Color(0.42, 0.96, 1.0), 1)
+		var hit_p = null
+		for p in plants:
+			if int(p["row"]) == int(eh["row"]) and str(p.get("role", "")) != "boulder":
+				if absf(p["pos"].x - eh["pos"].x) <= 44.0:
+					hit_p = p
+					break
+		if hit_p != null:
+			hit_p["hp"] = float(hit_p["hp"]) - float(eh["damage"])
+			hit_p["hit_flash"] = 0.95
+			hit_p["mat"].set_shader_parameter("hit_flash", 0.95)
+			hit_p["hp_bg"].visible = true
+			hit_p["hp_fill"].size.x = 76.0 * clampf(float(hit_p["hp"]) / float(hit_p["max_hp"]), 0.0, 1.0)
+			AudioMgr.play_sfx("hit", -6.0)
+			_spawn_burst(eh["pos"], Color(0.32, 0.96, 1.0), 8)
+			if float(hit_p["hp"]) <= 0.0:
+				_spawn_burst(hit_p["pos"], Color(0.45, 0.95, 1.0), 12)
+				grid[int(hit_p["row"])][int(hit_p["col"])] = null
+				hit_p["node"].queue_free()
+				plants.erase(hit_p)
+			enemy_harpoons.remove_at(i)
+		elif float(eh["life"]) <= 0.0 or eh["pos"].x < -80.0 or eh["pos"].x > 2000.0:
+			enemy_harpoons.remove_at(i)
 	for i in range(quantum_portals.size() - 1, -1, -1):
 		quantum_portals[i]["life"] = float(quantum_portals[i]["life"]) - dt
 		if float(quantum_portals[i]["life"]) <= 0.0:
@@ -5101,12 +5360,40 @@ func _draw_fx_layer() -> void:
 		fx_layer.draw_circle(drag_mouse_pos, 26.0, Color(lcol.r, lcol.g, lcol.b, 0.35))
 		fx_layer.draw_string(font, drag_mouse_pos + Vector2(-46, -34), "✨ FUNDIR!" if can_fuse_hover else "ARRASTE P/ FUNDIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, lcol)
 
-	# 1. Live shimmering electric-blue Hadouken aura, Aquatic Buoys (Stage 3), Thermal Platforms (Stage 4), Armor & Evolution Stars!
+	var is_uw_draw := GameData.is_underwater_arena()
+	# 0C. 100% UNDERWATER REFUGE 5: Shimmering Underwater God-Rays & Rising Oxygen Bubbles!
+	if is_uw_draw:
+		for ray_i in range(5):
+			var rx := 220.0 + float(ray_i) * 370.0 + sin(stage_elapsed * 0.7 + float(ray_i) * 1.4) * 48.0
+			var r_poly := PackedVector2Array([
+				Vector2(rx - 52.0, 120.0), Vector2(rx + 52.0, 120.0),
+				Vector2(rx + 150.0, 1080.0), Vector2(rx - 10.0, 1080.0)
+			])
+			fx_layer.draw_colored_polygon(r_poly, Color(0.28, 0.92, 1.0, 0.048 + 0.02 * sin(stage_elapsed * 1.5 + ray_i)))
+		for ub in underwater_bubbles:
+			var bp: Vector2 = ub["pos"]
+			var br2: float = float(ub["r"])
+			fx_layer.draw_circle(bp, br2, Color(0.55, 0.96, 1.0, 0.16))
+			fx_layer.draw_arc(bp, br2, 0.0, TAU, 16, Color(0.82, 0.99, 1.0, 0.58), 1.6, true)
+			fx_layer.draw_circle(bp + Vector2(-br2 * 0.3, -br2 * 0.3), maxf(1.2, br2 * 0.25), Color(1.0, 1.0, 1.0, 0.72))
+
+	# 1. Live shimmering electric-blue Hadouken aura, Underwater Oxygen Diving Domes, Aquatic Buoys, Thermal Platforms, Armor & Evolution Stars!
 	for p in plants:
 		var prow := int(p["row"])
 		var dsc := GameData.row_depth_scale(prow)
 		var foot: Vector2 = p["pos"] + Vector2(0.0, 22.0 * dsc)
-		if GameData.is_water_row(prow):
+		if is_uw_draw:
+			var is_aq_u := bool(GameData.PLANTS[p["id"]].get("aquatic", false)) or str(p.get("fusion_id", "")) in ["fusion_aqua_crio", "triple_abyssal_storm"]
+			if not is_aq_u:
+				# Translucent Underwater Oxygen Diving Dome so land plants can breathe & fire underwater!
+				var dome_c: Vector2 = p["pos"] + Vector2(0.0, -24.0 * dsc)
+				var dome_r: float = 54.0 * dsc
+				fx_layer.draw_circle(dome_c, dome_r, Color(0.24, 0.88, 1.0, 0.15))
+				fx_layer.draw_arc(dome_c, dome_r, 0.0, TAU, 28, Color(0.58, 0.98, 1.0, 0.72), 3.0 * dsc, true)
+				fx_layer.draw_arc(dome_c, dome_r * 0.86, -2.5, -0.9, 14, Color(1.0, 1.0, 1.0, 0.58), 2.5 * dsc, true)
+			else:
+				fx_layer.draw_arc(foot, 46.0 * dsc, 0.0, TAU, 26, Color(0.16, 1.0, 0.92, 0.62), 4.0 * dsc, true)
+		elif GameData.is_water_row(prow):
 			var is_aq := bool(GameData.PLANTS[p["id"]].get("aquatic", false))
 			var wcol := Color(0.18, 0.98, 0.92, 0.55) if is_aq else Color(0.32, 0.84, 1.0, 0.65)
 			fx_layer.draw_arc(foot, 46.0 * dsc, 0.0, TAU, 26, wcol, 4.5 * dsc, true)
@@ -5174,21 +5461,34 @@ func _draw_fx_layer() -> void:
 		fx_layer.draw_circle(wp + Vector2(0, -10), 22.0 + sin(stage_elapsed * 14.0) * 5.0, Color(1.0, 0.42, 0.10, 0.72))
 		fx_layer.draw_circle(wp + Vector2(0, -14), 12.0, Color(1.0, 0.85, 0.30, 0.85))
 
-	# 3. Real 4K Parachutes with Pendulum Sway & Growing Ground Landing Shadow!
+	# 3B. Enemy Plasma Harpoons flying through the Underwater Abyss!
+	var harp_tex := _get_tex("res://assets/sprites/aquatic/proj_harpoon.png")
+	for eh in enemy_harpoons:
+		var hp_pos: Vector2 = eh["pos"]
+		if harp_tex:
+			var hrect := Rect2(hp_pos - Vector2(36, 18), Vector2(72, 36))
+			fx_layer.draw_texture_rect(harp_tex, hrect, false, Color(0.75, 0.98, 1.0, 0.98))
+		else:
+			fx_layer.draw_line(hp_pos - Vector2(24, 0), hp_pos + Vector2(24, 0), Color(0.32, 0.98, 1.0), 5.0)
+
+	# 3. Real 4K Parachutes (or Underwater Bubble Thrusters for Diving Invaders!)
 	var chute_scifi := _get_tex("res://assets/sprites/props/prop_chute_scifi.png")
 	var chute_alien := _get_tex("res://assets/sprites/props/prop_chute_alien.png")
 	for pa in parachutes:
 		var pos: Vector2 = pa["pos"]
 		var tpos_p: Vector2 = pa["target_pos"]
 		var height_frac: float = clampf(1.0 - (tpos_p.y - pos.y) / 420.0, 0.15, 1.0)
-		# Growing landing shadow right on the battlefield floor!
 		fx_layer.draw_circle(Vector2(pos.x, tpos_p.y + 18.0), 34.0 * height_frac, Color(0.0, 0.0, 0.0, 0.42 * height_frac))
 		var ang_p: float = float(pa.get("sway_angle", 0.0))
 		var swing_dx: float = sin(ang_p) * 32.0
 		if not bool(pa["chute_popped"]):
-			var c_tex := chute_alien if pa["kind"] == "droid" else chute_scifi
-			if c_tex:
-				fx_layer.draw_texture_rect(c_tex, Rect2(pos + Vector2(-78.0 - swing_dx * 0.5, -172.0), Vector2(156, 156)), false)
+			if is_uw_draw:
+				fx_layer.draw_arc(pos + Vector2(0, -14), 56.0, 0.0, TAU, 24, Color(0.36, 0.98, 1.0, 0.72), 3.0, true)
+				fx_layer.draw_circle(pos + Vector2(0, -14), 52.0, Color(0.22, 0.88, 1.0, 0.16))
+			else:
+				var c_tex := chute_alien if pa["kind"] == "droid" else chute_scifi
+				if c_tex:
+					fx_layer.draw_texture_rect(c_tex, Rect2(pos + Vector2(-78.0 - swing_dx * 0.5, -172.0), Vector2(156, 156)), false)
 		var tex: Texture2D = pa["tex"]
 		if tex:
 			var sz := Vector2(106, 106)
@@ -5328,8 +5628,8 @@ func _trigger_victory() -> void:
 	var title_v := "★ %s CONCLUÍDA! ★" % st_name
 	var body_v := "Instalação protegida com sucesso!\nRecompensa: +%d 🪙 Créditos Galácticos  •  Campanha: %d/%d Fases\n\nPontuação: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d" % [bonus_cred, GameData.get_cleared_count(), GameData.TOTAL_STAGES, score, GameData.best_score, aliens_killed, plants_planted]
 	if GameData.current_stage == GameData.TOTAL_STAGES:
-		title_v = "🏆 PLANETA SALVO — TODAS AS 48 FASES (8 REFÚGIOS) CONCLUÍDAS! 🏆"
-		body_v = "PARABÉNS, COMANDANTE! A Fortaleza Tecnológica Suprema está salva e TODOS os 8 Refúgios do Planeta foram libertados!\nRecompensa Final: +%d 🪙 Créditos Galácticos\n\nPontuação Épica: %d  •  Uma Produção 4K Dimgames®" % [bonus_cred, score]
+		title_v = "🏆 PLANETA SALVO — TODAS AS 54 FASES (9 REFÚGIOS) CONCLUÍDAS! 🏆"
+		body_v = "PARABÉNS, COMANDANTE! A Fortaleza Tecnológica Suprema está salva e TODOS os 9 Refúgios do Planeta (incluindo o Abismo Submerso!) foram libertados!\nRecompensa Final: +%d 🪙 Créditos Galácticos\n\nPontuação Épica: %d  •  Uma Produção 4K Dimgames®" % [bonus_cred, score]
 	_show_modal(title_v, body_v, Color(1.0, 0.88, 0.32) if GameData.current_stage == GameData.TOTAL_STAGES else Color(0.42, 0.98, 0.62), false)
 	if GameData.current_stage < GameData.TOTAL_STAGES:
 		var next_st: int = GameData.current_stage + 1
