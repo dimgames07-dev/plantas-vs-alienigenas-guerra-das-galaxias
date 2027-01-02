@@ -18,6 +18,8 @@ var drag_source_cell: Vector2i = Vector2i(-1, -1)
 var drag_active: bool = false
 var drag_mouse_pos: Vector2 = Vector2.ZERO
 var ground_craters: Array = [] # Persistent scorched craters on battlefield after impacts!
+var boulders: Array = [] # Large & Giant climbable boulders on battlefield squares!
+var death_anims: Array = [] # 4x4 animated fiery fall/death sprites (e.g. Flame Skeleton Rider falling off horse!)
 var game_speed: float = 1.0
 var score: int = 0
 var sun_energy: int = 150
@@ -104,8 +106,11 @@ var intro_panel: Control
 var title_panel: Control
 var menu_panel: Control
 var stage_select_panel: Control
+var endless_panel: Control
 var shop_panel: Control
 var garage_panel: Control
+var selected_refuge_tab: int = 2
+var boss_rush_kills: int = 0
 var hud_panel: Control
 var radial_panel: Control
 var guardian_panel: Control
@@ -182,6 +187,7 @@ func _ready() -> void:
 	_build_title_ui()
 	_build_menu_ui()
 	_build_stage_select_ui()
+	_build_endless_ui()
 	_build_shop_ui()
 	_build_garage_ui()
 	_build_hud_ui()
@@ -198,111 +204,133 @@ func _ready() -> void:
 func _run_qa_capture() -> void:
 	var out_dir := "C:/Users/DIM/.gemini/antigravity/brain/cac90f99-dda1-4e63-af63-d93d63252e3c/"
 
-	# 1. LIVE ANIMATED MOVIE 1 (Real moving Farmer, 3 Plants, Descending Ships, Spinning Chinook 4x4 & Marching Aliens!)
+	# 1. MOVIE 1 REBUILT IN 1ST FILM CINEMATIC 4K STYLE — ZERO SUBTITLES!
 	_enter_intro()
-	intro_time = 9.2
+	intro_time = 6.2
 	_update_intro_visuals(0.0)
 	for _i in range(4):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v15_movie_intro_live.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_movie1_clean_nosubs.png")
 
-	# 2. Title Screen with NEW 4K Living-Root "INICIAR" (exact emerald style of "PLANTAS"!)
+	# 2. Title Screen with "INICIAR" lowered halfway closer to the footer!
 	_enter_title()
 	vine_anim_time = 6.8
 	_update_title_vine(0.0)
 	for _i in range(4):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v15_title_iniciar_4k.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_title_iniciar_lower.png")
 
-	# 3. NEW Model Garage & Hybrid Fusions Catalog Screen!
+	# 3. Expanded 48-Stage / 8-Refuge Campaign Selector (showing Refuge 2 Mountain Gate tab!)
 	GameData.menu_theme_pref = "AUTO"
-	GameData.current_stage = 6
-	GameData.stage1_cleared = true
-	GameData.stage2_cleared = true
-	GameData.stage3_cleared = true
-	GameData.stage4_cleared = true
-	GameData.stage5_cleared = true
+	GameData.current_stage = 7
+	selected_refuge_tab = 2
+	GameData.record_endless_result(14, 18450)
+	GameData.record_endless_result(9, 11200)
 	_enter_menu()
-	_open_garage()
-	for _i in range(4):
-		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v15_garage_models.png")
-	garage_panel.visible = false
-
-	# 4. Visual 4K Stage Selector (ALL 6 STAGES!)
 	_open_stage_selector()
 	for _i in range(4):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v15_stage_selector_6.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_refuge_selector_48.png")
 	stage_select_panel.visible = false
 
-	# 5. Live Gameplay STAGE 6 SHOWCASE with ALL NEW FEATURES:
-	#    Frontier Farmer by house door, NEW Blue-Core Super Hadouken Sunflower,
-	#    4K Hybrid Fusion Plants, Stage-6 Quantum Mower + Spent Mower Rebuild Pad (50%),
-	#    4x4 Spinning-Rotor Helicopter, 4x4 Crashing Burning Ship, Realistic Paratrooper w/ ground shadow,
-	#    8-frame Realistic Explosion + Scorched Crater, Discreet Corner Boss Alert & Quantum Portals!
+	# 4. NEW Galactic Endless Mode Screen (14 Planets + Top 5 Local Ranking!)
+	_open_endless_panel()
+	for _i in range(4):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_endless_ranking.png")
+	endless_panel.visible = false
+
+	# 5. Expanded Model Garage (12 House Protectors + Double & TRIPLE Supreme Fusions!)
+	_open_garage()
+	for _i in range(4):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_garage_triple_fusions.png")
+	garage_panel.visible = false
+
+	# 6. LIVE LEFT-TO-RIGHT GAMEPLAY on REFUGE 2 (Mountain Gate, Stage 7):
+	#    Enemies marching LEFT -> RIGHT toward Mountain Installation on the RIGHT!
+	#    Farmer & Mowers defending the RIGHT door, Plants facing LEFT, TRIPLE FUSIONS in action!
 	GameData.game_mode = "ADVENTURE"
-	GameData.current_stage = 6
+	GameData.current_stage = 7
 	GameData.auto_comet = true
 	_start_stage1()
 	sun_energy = 4800
 	mega_charge = 100.0
 	plant_food_count = 3
-	_try_place_plant("solaris", 0, 0) # NEW Super-Blue Hadouken Sunflower!
-	cooldowns["solaris"] = 0.0
-	_try_place_plant("solaris", 1, 1)
-	if grid[1][1] != null:
-		_apply_fusion_to_plant(grid[1][1], "fusion_sol_pyro") # 4K Hybrid Fusion Solar-Magma!
-	_try_place_plant("muralha", 2, 2)
-	if grid[2][2] != null:
-		_apply_fusion_to_plant(grid[2][2], "fusion_wall_aa") # 4K Hybrid Fusion Wall-Cosmic!
-	_try_place_plant("aqua", 3, 1)
-	if grid[3][1] != null:
-		_apply_fusion_to_plant(grid[3][1], "fusion_aqua_crio") # 4K Hybrid Fusion Glacial Sanctuary!
-	_try_place_plant("disparadora", 4, 1)
-	if grid[4][1] != null:
-		_apply_fusion_to_plant(grid[4][1], "fusion_bio_nova") # 4K Hybrid Fusion Bio-Supernova!
-	# Mark row 4 mower as spent + 50% rebuilt to showcase progressive mower reconstruction!
-	if mowers.size() > 4:
-		mowers[4]["spent"] = true
-		mowers[4]["rebuild_steps"] = 1
-		mowers[4]["node"].visible = false
-	sun_energy = 475
+	_try_place_plant("solaris", 0, 7)
+	if grid[0][7] != null:
+		_apply_fusion_to_plant(grid[0][7], "triple_solar_inferno") # TRIPLE FUSION!
+	_try_place_plant("muralha", 2, 6)
+	if grid[2][6] != null:
+		_apply_fusion_to_plant(grid[2][6], "triple_cosmic_aegis") # TRIPLE FUSION!
+	_try_place_plant("aqua", 3, 7)
+	if grid[3][7] != null:
+		_apply_fusion_to_plant(grid[3][7], "triple_abyssal_storm") # TRIPLE FUSION!
+	_try_place_plant("pyro", 1, 7)
+	if grid[1][7] != null:
+		_apply_fusion_to_plant(grid[1][7], "triple_omega_phoenix") # TRIPLE FUSION!
+	_try_place_plant("solaris", 4, 8)
+	sun_energy = 525
 	for k in cooldowns.keys():
 		cooldowns[k] = 0.0
 	floating_texts.clear()
 	_update_hud()
-	_spawn_alien("dark_guard", 0)
-	_spawn_alien("quantum_tank", 3)
-	_spawn_alien("emperor_boss", 2)
-	var xs6 := [1125.0, 1235.0, 1465.0]
-	for idx in range(min(aliens.size(), xs6.size())):
-		aliens[idx]["x"] = xs6[idx]
-		aliens[idx]["node"].position.x = xs6[idx]
-	_spawn_quantum_portal_pair(1, 3, 5)
-	_spawn_air_unit("helicopter", false)
-	air_units[0]["pos"] = Vector2(545.0, 226.0)
-	air_units[0]["node"].position = Vector2(545.0, 226.0)
-	air_units[0]["sprite"].frame = 6
-	_spawn_parachute("trooper", Vector2(735.0, 418.0), 0, 4)
-	_spawn_air_unit("ship_dread", true)
-	air_units[1]["pos"] = Vector2(1335.0, 290.0)
-	air_units[1]["node"].position = Vector2(1335.0, 290.0)
-	air_units[1]["state"] = "crashing"
-	air_units[1]["sprite"].frame = 10 # Mid-crash burning & smoking frame!
-	_spawn_vfx_explosion(Vector2(1235.0, GameData.row_center_y(3) - 24.0), "boom", 195.0)
-	vfx_explosions[0]["life"] = 0.36
-	ground_craters.append({"pos": Vector2(1140.0, GameData.row_center_y(4) + 12.0), "life": 18.0})
+	_spawn_alien("skel_flame_rider", 0, true)
+	_spawn_alien("skel_soldier", 1, false)
+	_spawn_alien("mech_boss", 2, false)
+	_spawn_alien("skel_shield", 3, true)
+	var b1_pos := GameData.cell_to_world(1, 3)
+	aliens[0]["emerging"] = false
+	aliens[0]["sprite"].frame = 9
+	aliens[0]["x"] = 560.0
+	aliens[0]["node"].position.x = 560.0
+	aliens[1]["emerging"] = false
+	aliens[1]["sprite"].frame = 10
+	aliens[1]["x"] = b1_pos.x
+	aliens[1]["node"].position = Vector2(b1_pos.x, b1_pos.y - 88.0)
+	aliens[1]["node"].z_index = int(b1_pos.y) + 16
+	aliens[2]["x"] = 430.0
+	aliens[2]["node"].position.x = 430.0
+	aliens[3]["emerging"] = true
+	aliens[3]["sprite"].frame = 2
+	_spawn_projectile(2, GameData.cell_to_world(2, 6) + Vector2(-46, -24), "plasma", 124.0)
+	_spawn_projectile(1, GameData.cell_to_world(1, 7) + Vector2(-46, -24), "magma", 142.0)
 	banner_box.visible = false
-	# Keep the new DISCREET CORNER BOSS TOAST visible so user verifies it does NOT block gameplay!
+	_show_boss_intro("mech_boss")
+	for _i in range(6):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_refuge2_mountain_ltr.png")
+
+	# 7. LIVE BOSS RUSH 4K on REFUGE 8 (Tech Fortress Grand Finale — Stage 48!)
+	GameData.game_mode = "BOSS_RUSH"
+	GameData.current_stage = 48
+	_start_stage1()
+	sun_energy = 4800
+	_try_place_plant("pyro", 2, 7)
+	if grid[2][7] != null:
+		_apply_fusion_to_plant(grid[2][7], "triple_omega_phoenix")
+	_try_place_plant("muralha", 2, 5)
+	if grid[2][5] != null:
+		_apply_fusion_to_plant(grid[2][5], "triple_cosmic_aegis")
+	_try_place_plant("solaris", 0, 8)
+	_try_place_plant("aqua", 3, 7)
+	if grid[3][7] != null:
+		_apply_fusion_to_plant(grid[3][7], "triple_abyssal_storm")
+	_spawn_alien("emperor_boss", 2)
+	aliens[0]["x"] = 540.0
+	aliens[0]["node"].position.x = 540.0
+	_spawn_quantum_portal_pair(1, 3, 3)
+	floating_texts.clear()
+	banner_box.visible = false
 	_show_boss_intro("emperor_boss")
 	for _i in range(6):
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v15_stage6_full_features.png")
+	get_viewport().get_texture().get_image().save_png(out_dir + "qa_v20_refuge8_boss_rush.png")
 
+	GameData.game_mode = "ADVENTURE"
 	GameData.current_stage = 1
 	GameData.auto_comet = false
-	print("QA_V15_PRO_CAPTURES_OK")
+	print("QA_V20_EXPANSION_OK")
 	get_tree().quit()
 
 
@@ -317,6 +345,8 @@ func _preload_textures() -> void:
 		"res://assets/ui/iniciar_root_4k.png",
 		"res://assets/sprites/props/farmer_guardian.png",
 		"res://assets/sprites/props/farmer_guardian_n.png",
+		"res://assets/sprites/props/prop_boulder_4k.png",
+		"res://assets/sprites/props/prop_boulder_4k_n.png",
 		"res://assets/sprites/vfx/vfx_crater.png",
 		"res://assets/sprites/vfx/vfx_boom_00.png",
 		"res://assets/sprites/vfx/vfx_boom_01.png",
@@ -379,6 +409,8 @@ func _preload_textures() -> void:
 	for a in GameData.ALIENS.values():
 		paths.append(a["texture"])
 		paths.append(a["normal"])
+		if a.has("death_sheet"):
+			paths.append(a["death_sheet"])
 	for m in GameData.MOWER_MODELS.values():
 		paths.append(m["tex"])
 		paths.append(m["norm"])
@@ -391,6 +423,11 @@ func _preload_textures() -> void:
 	for fu in GameData.FUSIONS.values():
 		paths.append(fu["tex"])
 		paths.append(fu["norm"])
+	for tf in GameData.TRIPLE_FUSIONS.values():
+		paths.append(tf["tex"])
+		paths.append(tf["norm"])
+	for ar in GameData.ARENAS.values():
+		paths.append(ar["bg"])
 	for path in paths:
 		if ResourceLoader.exists(path):
 			tex_cache[path] = load(path)
@@ -539,7 +576,7 @@ func _build_splash_ui() -> void:
 	vb.add_child(lbl)
 
 	var sub := Label.new()
-	sub.text = "CAMPANHA COMPLETA 4K • TODAS AS 6 FASES GALÁCTICAS"
+	sub.text = "EXPANSÃO GALÁCTICA 4K • 8 REFÚGIOS (48 FASES) • INFINITO & BOSS RUSH"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.add_theme_color_override("font_color", Color(0.72, 0.86, 0.98))
@@ -557,7 +594,7 @@ func _build_intro_ui() -> void:
 	black_bg.size = Vector2(1920, 1080)
 	intro_panel.add_child(black_bg)
 
-	# Dual crossfade image layers for smooth Ken Burns cinema camera pan/zoom
+	# Dual crossfade 4K cinematic layers (1st movie style — PURE FULLSCREEN CINEMA, ZERO SUBTITLES!)
 	intro_img_a = TextureRect.new()
 	intro_img_a.size = Vector2(1920, 1080)
 	intro_img_a.pivot_offset = Vector2(960, 540)
@@ -573,59 +610,33 @@ func _build_intro_ui() -> void:
 	intro_img_b.modulate.a = 0.0
 	intro_panel.add_child(intro_img_b)
 
-	# Live 60 FPS Animated Cinema Movie Stage (real moving actors — Farmer, Plants, Landing Ships, Marching Aliens & Blue Hadouken Comet!)
 	movie_stage = Node2D.new()
 	intro_panel.add_child(movie_stage)
 
-	# Cinema letterbox bars (top & bottom)
-	var bar_top := ColorRect.new()
-	bar_top.color = Color(0.01, 0.01, 0.02, 0.90)
-	bar_top.size = Vector2(1920, 72)
-	intro_panel.add_child(bar_top)
-
-	var bar_bot := ColorRect.new()
-	bar_bot.color = Color(0.01, 0.01, 0.02, 0.90)
-	bar_bot.position = Vector2(0, 996)
-	bar_bot.size = Vector2(1920, 84)
-	intro_panel.add_child(bar_bot)
-
+	# Hidden dummy refs kept so nothing breaks, zero subtitles or black bars!
 	intro_act_lbl = Label.new()
-	intro_act_lbl.position = Vector2(40, 18)
-	intro_act_lbl.text = "DIMGAMES® CINEMA 4K — A INVASÃO"
-	intro_act_lbl.add_theme_font_override("font", font_display)
-	intro_act_lbl.add_theme_font_size_override("font_size", 30)
-	intro_act_lbl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.38))
+	intro_act_lbl.visible = false
 	intro_panel.add_child(intro_act_lbl)
-
 	intro_sub_lbl = Label.new()
-	intro_sub_lbl.position = Vector2(140, 1004)
-	intro_sub_lbl.size = Vector2(1640, 56)
-	intro_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	intro_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	intro_sub_lbl.add_theme_font_override("font", font_ui)
-	intro_sub_lbl.add_theme_font_size_override("font_size", 24)
-	intro_sub_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
-	intro_sub_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	intro_sub_lbl.add_theme_constant_override("outline_size", 4)
+	intro_sub_lbl.visible = false
 	intro_panel.add_child(intro_sub_lbl)
 
 	# Thin progress line along bottom edge
 	var pbg := ColorRect.new()
-	pbg.color = Color(0.20, 0.24, 0.32, 0.7)
-	pbg.position = Vector2(0, 1072)
-	pbg.size = Vector2(1920, 8)
+	pbg.color = Color(0.20, 0.24, 0.32, 0.45)
+	pbg.position = Vector2(0, 1074)
+	pbg.size = Vector2(1920, 6)
 	intro_panel.add_child(pbg)
 
 	intro_prog_fill = ColorRect.new()
-	intro_prog_fill.color = Color(0.22, 1.0, 0.45, 0.95)
-	intro_prog_fill.position = Vector2(0, 1072)
-	intro_prog_fill.size = Vector2(0, 8)
+	intro_prog_fill.color = Color(0.22, 1.0, 0.45, 0.90)
+	intro_prog_fill.position = Vector2(0, 1074)
+	intro_prog_fill.size = Vector2(0, 6)
 	intro_panel.add_child(intro_prog_fill)
 
 	# Discreet Skip button top-right
-	var btn_skip := _make_button("PULAR  »", 190, 48, Color(0.08, 0.12, 0.18, 0.80), Color(0.35, 0.95, 0.55, 0.85), 20)
-	btn_skip.position = Vector2(1690, 20)
+	var btn_skip := _make_button("PULAR  »", 170, 44, Color(0.05, 0.08, 0.14, 0.58), Color(0.35, 0.95, 0.55, 0.75), 18)
+	btn_skip.position = Vector2(1716, 18)
 	btn_skip.pressed.connect(func():
 		AudioMgr.play_sfx("click")
 		AudioMgr.stop_voice()
@@ -638,9 +649,6 @@ func _build_intro_ui() -> void:
 
 
 func _build_title_ui() -> void:
-	# OPTION T1 LIGHT CINEMATIC + ANIMATED DESERT VINE "INICIAR AVENTURA"
-	# Vine sprouts directly out of the desert floor, forms the words letter by letter changing color,
-	# then pulses slowly in fluorescent neon green (zero black box! clickable or press Enter/Space).
 	title_panel = Control.new()
 	title_panel.size = Vector2(1920, 1080)
 	title_panel.visible = false
@@ -653,11 +661,11 @@ func _build_title_ui() -> void:
 	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	title_panel.add_child(cover)
 
-	# 4K Living Root "INICIAR" (ONLY the word INICIAR, matching "PLANTAS" emerald root style, growing smoothly out of the desert floor!)
+	# 4K Living Root "INICIAR" lowered halfway closer to the bottom footer!
 	vine_rect = TextureRect.new()
-	vine_rect.position = Vector2(675, 838)
-	vine_rect.size = Vector2(570, 232)
-	vine_rect.pivot_offset = Vector2(285, 130)
+	vine_rect.position = Vector2(675, 892)
+	vine_rect.size = Vector2(570, 224)
+	vine_rect.pivot_offset = Vector2(285, 112)
 	vine_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vine_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	vine_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -673,8 +681,8 @@ func _build_title_ui() -> void:
 	# Transparent boxless hitbox directly over "INICIAR"
 	btn_start_neon = Button.new()
 	btn_start_neon.text = ""
-	btn_start_neon.position = Vector2(695, 858)
-	btn_start_neon.size = Vector2(530, 196)
+	btn_start_neon.position = Vector2(695, 896)
+	btn_start_neon.size = Vector2(530, 180)
 	btn_start_neon.flat = true
 	btn_start_neon.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty_sb := StyleBoxEmpty.new()
@@ -746,12 +754,11 @@ func _build_menu_ui() -> void:
 	)
 	menu_panel.add_child(menu_theme_badge)
 
-	menu_stage_badge = _make_button("MAPA: FASE 1 — SÓIS GÊMEOS  •  TROCAR FASE", 520, 48, Color(0.06, 0.16, 0.24, 0.88), Color(0.32, 0.90, 1.0, 0.95), 17)
+	menu_stage_badge = _make_button("MAPA: FASE 1/48 — SÓIS GÊMEOS  •  TROCAR", 520, 48, Color(0.06, 0.16, 0.24, 0.88), Color(0.32, 0.90, 1.0, 0.95), 17)
 	menu_stage_badge.position = Vector2(28, 76)
 	menu_stage_badge.pressed.connect(func():
 		AudioMgr.play_sfx("click")
-		GameData.current_stage = (GameData.current_stage % 6) + 1
-		_refresh_menu_layout()
+		_open_stage_selector()
 	)
 	menu_panel.add_child(menu_stage_badge)
 
@@ -818,40 +825,42 @@ func _open_garage() -> void:
 	)
 	top.add_child(b_close)
 
-	# 1. House Defense Line Protectors (AUTO per stage or choose any of the 6 4K models!)
+	# 1. House Defense Line Protectors (AUTO per refuge or choose ANY of the 12 4K models!)
 	var h_m := Label.new()
-	h_m.text = "🚗 LINHA DE PROTEÇÃO DA CASA (TROCA AUTOMÁTICA POR FASE OU ESCOLHA SEU FAVORITO): ATUAL = " + ("AUTO POR FASE" if GameData.custom_mower == "AUTO" else str(GameData.MOWER_MODELS[GameData.custom_mower]["name"]))
-	h_m.add_theme_font_size_override("font_size", 18)
+	h_m.text = "🚗 12 PROTETORES DE CASA/INSTALAÇÃO (AUTO POR REFÚGIO OU ESCOLHA): ATUAL = " + ("AUTO POR REFÚGIO" if GameData.custom_mower == "AUTO" else str(GameData.MOWER_MODELS[GameData.custom_mower]["name"]))
+	h_m.add_theme_font_size_override("font_size", 17)
 	h_m.add_theme_color_override("font_color", Color(0.98, 0.88, 0.42))
 	vb.add_child(h_m)
 
-	var m_row := HBoxContainer.new()
-	m_row.add_theme_constant_override("separation", 10)
-	vb.add_child(m_row)
+	var m_grid := GridContainer.new()
+	m_grid.columns = 7
+	m_grid.add_theme_constant_override("h_separation", 8)
+	m_grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(m_grid)
 
-	var b_mauto := _make_button("AUTO\n(1 por Fase)", 150, 128, Color(0.10, 0.34, 0.24) if GameData.custom_mower == "AUTO" else Color(0.08, 0.12, 0.20), Color(0.42, 1.0, 0.65), 16)
+	var b_mauto := _make_button("AUTO\n(Por Refúgio)", 238, 88, Color(0.10, 0.34, 0.24) if GameData.custom_mower == "AUTO" else Color(0.08, 0.12, 0.20), Color(0.42, 1.0, 0.65), 15)
 	b_mauto.pressed.connect(func():
 		GameData.custom_mower = "AUTO"
 		GameData.save_progress()
 		AudioMgr.play_sfx("click")
 		_open_garage()
 	)
-	m_row.add_child(b_mauto)
+	m_grid.add_child(b_mauto)
 
 	for mid_k in GameData.MOWER_MODELS.keys():
 		var mid: String = str(mid_k)
 		var md: Dictionary = GameData.MOWER_MODELS[mid]
 		var sel: bool = (GameData.custom_mower == mid)
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(246, 128)
-		card.add_theme_stylebox_override("normal", _style_box(Color(0.12, 0.24, 0.30) if sel else Color(0.07, 0.11, 0.18), Color(1.0, 0.92, 0.36) if sel else md["rim"], 12, 3 if sel else 2, 6, 4))
+		card.custom_minimum_size = Vector2(238, 88)
+		card.add_theme_stylebox_override("normal", _style_box(Color(0.12, 0.24, 0.30) if sel else Color(0.07, 0.11, 0.18), Color(1.0, 0.92, 0.36) if sel else md["rim"], 10, 3 if sel else 2, 4, 2))
 		card.pressed.connect(func():
 			GameData.custom_mower = mid
 			GameData.save_progress()
 			AudioMgr.play_sfx("click")
 			_open_garage()
 		)
-		m_row.add_child(card)
+		m_grid.add_child(card)
 		var cv := VBoxContainer.new()
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -859,7 +868,7 @@ func _open_garage() -> void:
 		card.add_child(cv)
 		var ic := TextureRect.new()
 		ic.texture = _get_tex(md["tex"])
-		ic.custom_minimum_size = Vector2(128, 72)
+		ic.custom_minimum_size = Vector2(104, 52)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -867,7 +876,7 @@ func _open_garage() -> void:
 		var nl := Label.new()
 		nl.text = md["name"]
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.add_theme_font_size_override("font_size", 13)
+		nl.add_theme_font_size_override("font_size", 12)
 		nl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.add_child(nl)
@@ -921,35 +930,88 @@ func _open_garage() -> void:
 		)
 		sr.add_child(sb)
 
-	# 3. 6 Hybrid Plant Fusions 4K Recipe Showcase (Drag one plant onto another on the board!)
+	# 3. 4 NEW TRIPLE SUPREME FUSIONS + 6 Double Fusions inside a smooth scrollable showcase!
 	var hf := Label.new()
-	hf.text = "✨ FUSÕES DE PLANTAS 4K — ARRASTE UMA PLANTA SOBRE A OUTRA NO TABULEIRO PARA FUNDIR!"
+	hf.text = "✨ FUSÕES TRIPLAS SUPREMAS 4K (ARRASTE UMA 3ª PLANTA SOBRE UMA FUSÃO DUPLA!) & FUSÕES DUPLAS"
 	hf.add_theme_font_override("font", font_display)
-	hf.add_theme_font_size_override("font_size", 28)
-	hf.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
+	hf.add_theme_font_size_override("font_size", 24)
+	hf.add_theme_color_override("font_color", Color(1.0, 0.88, 0.34))
 	vb.add_child(hf)
+
+	var f_scroll := ScrollContainer.new()
+	f_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(f_scroll)
+
+	var f_vb := VBoxContainer.new()
+	f_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_vb.add_theme_constant_override("separation", 10)
+	f_scroll.add_child(f_vb)
+
+	var tg := GridContainer.new()
+	tg.columns = 2
+	tg.add_theme_constant_override("h_separation", 14)
+	tg.add_theme_constant_override("v_separation", 10)
+	f_vb.add_child(tg)
+
+	for tid_k in GameData.TRIPLE_FUSIONS.keys():
+		var tid: String = str(tid_k)
+		var td: Dictionary = GameData.TRIPLE_FUSIONS[tid]
+		var tcard := PanelContainer.new()
+		tcard.custom_minimum_size = Vector2(830, 152)
+		tcard.add_theme_stylebox_override("panel", _style_box(Color(0.12, 0.08, 0.22, 0.97), td["accent"], 14, 3, 12, 8))
+		tg.add_child(tcard)
+		var thb := HBoxContainer.new()
+		thb.add_theme_constant_override("separation", 12)
+		tcard.add_child(thb)
+		var tic := TextureRect.new()
+		tic.texture = _get_tex(td["tex"])
+		tic.custom_minimum_size = Vector2(128, 128)
+		tic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		thb.add_child(tic)
+		var ttv := VBoxContainer.new()
+		ttv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ttv.alignment = BoxContainer.ALIGNMENT_CENTER
+		thb.add_child(ttv)
+		var tnl := Label.new()
+		tnl.text = td["name"]
+		tnl.add_theme_font_size_override("font_size", 19)
+		tnl.add_theme_color_override("font_color", td["accent"])
+		ttv.add_child(tnl)
+		var trl := Label.new()
+		trl.text = "RECEITA TRIPLA: " + str(td["recipe_text"])
+		trl.add_theme_font_size_override("font_size", 15)
+		trl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.48))
+		ttv.add_child(trl)
+		var tdl := Label.new()
+		tdl.text = td["desc"]
+		tdl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		tdl.add_theme_font_size_override("font_size", 14)
+		tdl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+		ttv.add_child(tdl)
 
 	var fg := GridContainer.new()
 	fg.columns = 3
-	fg.add_theme_constant_override("h_separation", 14)
-	fg.add_theme_constant_override("v_separation", 12)
-	vb.add_child(fg)
+	fg.add_theme_constant_override("h_separation", 12)
+	fg.add_theme_constant_override("v_separation", 10)
+	f_vb.add_child(fg)
 
-	for fid in GameData.FUSIONS.keys():
+	for fid_k in GameData.FUSIONS.keys():
+		var fid: String = str(fid_k)
 		var fd: Dictionary = GameData.FUSIONS[fid]
 		var pair: Array = fd["pair"]
 		var n1: String = GameData.PLANTS[pair[0]]["short"]
 		var n2: String = GameData.PLANTS[pair[1]]["short"]
 		var fcard := PanelContainer.new()
-		fcard.custom_minimum_size = Vector2(564, 186)
-		fcard.add_theme_stylebox_override("panel", _style_box(Color(0.07, 0.11, 0.19, 0.96), fd["accent"], 14, 2, 12, 8))
+		fcard.custom_minimum_size = Vector2(548, 136)
+		fcard.add_theme_stylebox_override("panel", _style_box(Color(0.07, 0.11, 0.19, 0.96), fd["accent"], 12, 2, 10, 6))
 		fg.add_child(fcard)
 		var fhb := HBoxContainer.new()
-		fhb.add_theme_constant_override("separation", 12)
+		fhb.add_theme_constant_override("separation", 10)
 		fcard.add_child(fhb)
 		var fic := TextureRect.new()
 		fic.texture = _get_tex(fd["tex"])
-		fic.custom_minimum_size = Vector2(138, 154)
+		fic.custom_minimum_size = Vector2(108, 114)
 		fic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		fic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		fhb.add_child(fic)
@@ -959,18 +1021,18 @@ func _open_garage() -> void:
 		fhb.add_child(ftv)
 		var fnl := Label.new()
 		fnl.text = fd["name"]
-		fnl.add_theme_font_size_override("font_size", 19)
+		fnl.add_theme_font_size_override("font_size", 16)
 		fnl.add_theme_color_override("font_color", fd["accent"])
 		ftv.add_child(fnl)
 		var frl := Label.new()
-		frl.text = "RECEITA: %s  +  %s" % [n1, n2]
-		frl.add_theme_font_size_override("font_size", 16)
+		frl.text = "RECEITA: %s + %s" % [n1, n2]
+		frl.add_theme_font_size_override("font_size", 14)
 		frl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
 		ftv.add_child(frl)
 		var fdl := Label.new()
 		fdl.text = fd["desc"]
 		fdl.autowrap_mode = TextServer.AUTOWRAP_WORD
-		fdl.add_theme_font_size_override("font_size", 15)
+		fdl.add_theme_font_size_override("font_size", 13)
 		fdl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
 		ftv.add_child(fdl)
 
@@ -1037,9 +1099,10 @@ func _open_shop() -> void:
 	h1.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
 	vb.add_child(h1)
 
-	var u_row := HBoxContainer.new()
-	u_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	u_row.add_theme_constant_override("separation", 18)
+	var u_row := GridContainer.new()
+	u_row.columns = 3
+	u_row.add_theme_constant_override("h_separation", 14)
+	u_row.add_theme_constant_override("v_separation", 12)
 	vb.add_child(u_row)
 
 	for item in GameData.SHOP_ITEMS:
@@ -1049,41 +1112,35 @@ func _open_shop() -> void:
 		var costs: Array = item["costs"]
 		var col: Color = item["accent"]
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(390, 290)
-		card.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.12, 0.20, 0.96), col, 16, 2, 16, 14))
+		card.custom_minimum_size = Vector2(536, 178)
+		card.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.12, 0.20, 0.96), col, 14, 2, 14, 10))
 		u_row.add_child(card)
 		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 10)
+		cv.add_theme_constant_override("separation", 5)
 		card.add_child(cv)
 		var nl := Label.new()
-		nl.text = item["name"]
+		nl.text = "%s  (Nv.%d/%d)" % [item["name"], lv, max_lv]
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.add_theme_font_override("font", font_display)
-		nl.add_theme_font_size_override("font_size", 30)
+		nl.add_theme_font_size_override("font_size", 26)
 		nl.add_theme_color_override("font_color", col)
 		cv.add_child(nl)
-		var ll := Label.new()
-		ll.text = "NÍVEL %d / %d" % [lv, max_lv]
-		ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ll.add_theme_font_size_override("font_size", 18)
-		ll.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
-		cv.add_child(ll)
 		var dl := Label.new()
 		dl.text = item["desc"]
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD
 		dl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		dl.add_theme_font_size_override("font_size", 17)
+		dl.add_theme_font_size_override("font_size", 15)
 		dl.add_theme_color_override("font_color", Color(0.86, 0.92, 0.98))
 		cv.add_child(dl)
 		if lv >= max_lv:
-			var bm := _make_button("★ NÍVEL MÁXIMO", 340, 52, Color(0.14, 0.34, 0.20), Color(0.45, 0.98, 0.62), 20)
+			var bm := _make_button("★ NÍVEL MÁXIMO", 480, 44, Color(0.14, 0.34, 0.20), Color(0.45, 0.98, 0.62), 18)
 			bm.disabled = true
 			cv.add_child(bm)
 		else:
 			var cost: int = int(costs[lv])
 			var can := GameData.credits >= cost
-			var bb := _make_button("COMPRAR • %d 🪙" % cost, 340, 52, Color(0.16, 0.36, 0.20) if can else Color(0.20, 0.16, 0.16), col if can else Color(0.45, 0.45, 0.50), 20)
+			var bb := _make_button("COMPRAR • %d 🪙" % cost, 480, 44, Color(0.16, 0.36, 0.20) if can else Color(0.20, 0.16, 0.16), col if can else Color(0.45, 0.45, 0.50), 18)
 			bb.disabled = not can
 			bb.pressed.connect(func():
 				if GameData.credits >= cost:
@@ -1164,12 +1221,12 @@ func _open_stage_selector() -> void:
 	var top := HBoxContainer.new()
 	vb.add_child(top)
 
-	var cleared_cnt := int(GameData.stage1_cleared) + int(GameData.stage2_cleared) + int(GameData.stage3_cleared) + int(GameData.stage4_cleared) + int(GameData.stage5_cleared) + int(GameData.stage6_cleared)
+	var cleared_cnt := GameData.get_cleared_count()
 	var ttl := Label.new()
-	ttl.text = "SELETOR DE FASES 4K — CAMPANHA COMPLETA DIMGAMES® (%d/6 CONCLUÍDAS)" % cleared_cnt
+	ttl.text = "MAPA GALÁCTICO 4K — 8 REFÚGIOS (48 FASES • %d/48 CONCLUÍDAS)" % cleared_cnt
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ttl.add_theme_font_override("font", font_display)
-	ttl.add_theme_font_size_override("font_size", 40)
+	ttl.add_theme_font_size_override("font_size", 38)
 	ttl.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
 	top.add_child(ttl)
 
@@ -1180,73 +1237,89 @@ func _open_stage_selector() -> void:
 	)
 	top.add_child(b_close)
 
+	# 8 Refuge Chapter Tabs!
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 8)
+	vb.add_child(tab_row)
+	for ref_d in GameData.REFUGES:
+		var rid: int = int(ref_d["id"])
+		var rcol: Color = ref_d["accent"]
+		var is_tab: bool = (selected_refuge_tab == rid)
+		var tb := _make_button(str(ref_d["short"]), 210, 48, Color(0.12, 0.28, 0.36) if is_tab else Color(0.06, 0.09, 0.16), Color(1.0, 0.94, 0.42) if is_tab else rcol, 16)
+		tb.pressed.connect(func():
+			AudioMgr.play_sfx("click")
+			selected_refuge_tab = rid
+			_open_stage_selector()
+		)
+		tab_row.add_child(tb)
+
+	var cur_ref: Dictionary = GameData.REFUGES[clampi(selected_refuge_tab - 1, 0, GameData.REFUGES.size() - 1)]
+	var dir_tag: String = "AÇÃO ESQ ▶ DIR (INSTALAÇÃO À DIREITA)" if int(cur_ref["dir"]) > 0 else "DEFESA CLÁSSICA DIR ◀ ESQ (CASA À ESQUERDA)"
+	var sub_hdr := Label.new()
+	sub_hdr.text = "%s  •  %s\n%s" % [str(cur_ref["name"]), dir_tag, str(cur_ref["desc"])]
+	sub_hdr.add_theme_font_size_override("font_size", 17)
+	sub_hdr.add_theme_color_override("font_color", cur_ref["accent"])
+	vb.add_child(sub_hdr)
+
 	var cards_grid := GridContainer.new()
 	cards_grid.columns = 3
 	cards_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cards_grid.add_theme_constant_override("h_separation", 16)
-	cards_grid.add_theme_constant_override("v_separation", 14)
+	cards_grid.add_theme_constant_override("h_separation", 14)
+	cards_grid.add_theme_constant_override("v_separation", 12)
 	vb.add_child(cards_grid)
 
-	var stages := [
-		{"num": 1, "title": "FASE 1 — SÓIS GÊMEOS", "desc": "Deserto clássico 4K • Super Girassol Hadouken & Lorde Sombrio.", "tex": "res://assets/backgrounds/stage1_arena_4k.png", "col": Color(1.0, 0.78, 0.32), "cleared": GameData.stage1_cleared},
-		{"num": 2, "title": "FASE 2 — TEMPESTADE ORBITAL", "desc": "Terra + Veículos + Ar • Helicópteros, Paraquedas 4K & Mech Colosso.", "tex": "res://assets/backgrounds/stage2_arena_4k.png", "col": Color(0.45, 0.88, 1.0), "cleared": GameData.stage2_cleared},
-		{"num": 3, "title": "FASE 3 — BASE OCEÂNICA", "desc": "2 Canais Aquáticos animados • Guardião Aqua 4K & Leviatã.", "tex": "res://assets/backgrounds/stage3_arena_4k.png", "col": Color(0.24, 0.98, 0.86), "cleared": GameData.stage3_cleared},
-		{"num": 4, "title": "FASE 4 — FORJA MUSTAFAR", "desc": "2 Fendas de Lava + Meteoros • Guardião Piro 4K & Senhor da Forja.", "tex": "res://assets/backgrounds/stage4_arena_4k.png", "col": Color(1.0, 0.44, 0.14), "cleared": GameData.stage4_cleared},
-		{"num": 5, "title": "FASE 5 — PLANETA GLACIAL HOTH", "desc": "NOVO v1.5! Nevasca congela plantas (Piro aquece 3×3) & Titã de Gelo!", "tex": "res://assets/backgrounds/stage5_arena_4k.png", "col": Color(0.68, 0.92, 1.0), "cleared": GameData.stage5_cleared},
-		{"num": 6, "title": "FASE 6 — ESTRELA SOMBRIA (FINAL)", "desc": "NOVO v1.5! Portais Quânticos, Nave-Portal & Imperador Sombrio!", "tex": "res://assets/backgrounds/stage6_arena_4k.png", "col": Color(0.96, 0.32, 0.92), "cleared": GameData.stage6_cleared},
-	]
-
-	for st in stages:
-		var num: int = int(st["num"])
-		var col: Color = st["col"]
+	var ref_stages: Array = cur_ref["stages"]
+	for idx_s in range(ref_stages.size()):
+		var num: int = int(ref_stages[idx_s])
+		var aid: String = GameData.get_arena_id_for_stage(num)
+		var ar: Dictionary = GameData.ARENAS[aid]
+		var col: Color = cur_ref["accent"]
 		var is_sel: bool = (GameData.current_stage == num)
+		var cleared: bool = GameData.is_stage_cleared(num)
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(574, 422)
+		card.custom_minimum_size = Vector2(574, 368)
 		var border_col: Color = Color(1.0, 0.94, 0.42) if is_sel else col
-		card.add_theme_stylebox_override("panel", _style_box(Color(0.06, 0.10, 0.18, 0.96), border_col, 16, 4 if is_sel else 2, 12, 10))
+		card.add_theme_stylebox_override("panel", _style_box(Color(0.06, 0.10, 0.18, 0.96), border_col, 14, 4 if is_sel else 2, 10, 8))
 		cards_grid.add_child(card)
 
 		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 6)
+		cv.add_theme_constant_override("separation", 4)
 		card.add_child(cv)
 
-		var thumb_frame := PanelContainer.new()
-		thumb_frame.add_theme_stylebox_override("panel", _style_box(Color(0.02, 0.04, 0.08), col, 10, 2, 3, 3))
-		cv.add_child(thumb_frame)
-
 		var thumb := TextureRect.new()
-		thumb.texture = _get_tex(st["tex"])
-		thumb.custom_minimum_size = Vector2(536, 212)
+		thumb.texture = _get_tex(ar["bg"])
+		thumb.custom_minimum_size = Vector2(544, 182)
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		thumb_frame.add_child(thumb)
+		cv.add_child(thumb)
 
-		var badge_txt := "★ FASE CONCLUÍDA" if bool(st["cleared"]) else ("🌌 GRANDE FINAL v1.5!" if num == 6 else ("❄ NOVA FASE v1.5!" if num == 5 else "DISPONÍVEL"))
+		var sub_num: int = idx_s + 1
+		var badge_txt := "★ FASE CONCLUÍDA" if cleared else ("⚔ CHEFE DO REFÚGIO!" if sub_num == 6 else ("🪨 PEDRAS ESCALÁVEIS + SUBTERRÂNEOS!" if (selected_refuge_tab in [2, 3, 5, 7] and sub_num >= 2) else ("🌙 SÓ À NOITE!" if bool(ar["night"]) else "DISPONÍVEL")))
 		var blbl := Label.new()
 		blbl.text = badge_txt
 		blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		blbl.add_theme_font_size_override("font_size", 14)
-		blbl.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62) if bool(st["cleared"]) else col)
+		blbl.add_theme_font_size_override("font_size", 13)
+		blbl.add_theme_color_override("font_color", Color(0.42, 1.0, 0.62) if cleared else col)
 		cv.add_child(blbl)
 
 		var st_title := Label.new()
-		st_title.text = st["title"]
+		st_title.text = GameData.get_stage_display_name(num)
 		st_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		st_title.add_theme_font_override("font", font_display)
-		st_title.add_theme_font_size_override("font_size", 26)
+		st_title.add_theme_font_size_override("font_size", 23)
 		st_title.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 		cv.add_child(st_title)
 
 		var st_desc := Label.new()
-		st_desc.text = st["desc"]
+		var dir_arrow := "▶ Ataque ESQ→DIR" if int(ar["dir"]) > 0 else "◀ Ataque DIR→ESQ"
+		st_desc.text = "%s • %s • Subfase %d/6" % [str(ar["name"]), dir_arrow, sub_num]
 		st_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		st_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
 		st_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		st_desc.add_theme_font_size_override("font_size", 15)
+		st_desc.add_theme_font_size_override("font_size", 14)
 		st_desc.add_theme_color_override("font_color", Color(0.84, 0.92, 0.98))
 		cv.add_child(st_desc)
 
-		var b_play := _make_button("▶ JOGAR FASE %d" % num, 530, 46, Color(0.08, 0.34, 0.44), col, 20)
+		var b_play := _make_button("▶ JOGAR FASE %d" % num, 536, 44, Color(0.08, 0.34, 0.44), col, 19)
 		b_play.pressed.connect(func():
 			AudioMgr.play_sfx("click")
 			GameData.current_stage = num
@@ -1254,6 +1327,171 @@ func _open_stage_selector() -> void:
 			_start_mode("ADVENTURE")
 		)
 		cv.add_child(b_play)
+
+
+func _build_endless_ui() -> void:
+	endless_panel = Control.new()
+	endless_panel.size = Vector2(1920, 1080)
+	endless_panel.visible = false
+	ui_layer.add_child(endless_panel)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.02, 0.06, 0.90)
+	dim.size = Vector2(1920, 1080)
+	endless_panel.add_child(dim)
+
+	var frame := PanelContainer.new()
+	frame.position = Vector2(70, 56)
+	frame.size = Vector2(1780, 968)
+	frame.add_theme_stylebox_override("panel", _style_box(Color(0.04, 0.07, 0.14, 0.98), Color(0.32, 0.96, 1.0), 24, 3, 24, 18))
+	endless_panel.add_child(frame)
+
+	var vb := VBoxContainer.new()
+	vb.name = "EndlessBox"
+	vb.add_theme_constant_override("separation", 12)
+	frame.add_child(vb)
+
+
+func _open_endless_panel() -> void:
+	endless_panel.visible = true
+	var vb: VBoxContainer = endless_panel.find_child("EndlessBox", true, false)
+	for c in vb.get_children():
+		c.queue_free()
+
+	var top := HBoxContainer.new()
+	vb.add_child(top)
+	var ttl := Label.new()
+	ttl.text = "♾ MODO INFINITO GALÁCTICO — ESCOLHA O PLANETA & RANKING LOCAL"
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ttl.add_theme_font_override("font", font_display)
+	ttl.add_theme_font_size_override("font_size", 40)
+	ttl.add_theme_color_override("font_color", Color(0.38, 0.96, 1.0))
+	top.add_child(ttl)
+	var b_close := _make_button("✕ VOLTAR", 160, 44, Color(0.32, 0.12, 0.14), Color(1.0, 0.44, 0.36), 19)
+	b_close.pressed.connect(func():
+		AudioMgr.play_sfx("click")
+		endless_panel.visible = false
+	)
+	top.add_child(b_close)
+
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 20)
+	vb.add_child(body)
+
+	# Left: 14 Planets / Refuges Arena Picker
+	var left_v := VBoxContainer.new()
+	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_v.add_theme_constant_override("separation", 10)
+	body.add_child(left_v)
+
+	var h_pl := Label.new()
+	h_pl.text = "🌍 ESCOLHA LIVREMENTE QUALQUER UM DOS 14 CENÁRIOS / REFÚGIOS 4K:"
+	h_pl.add_theme_font_size_override("font_size", 18)
+	h_pl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	left_v.add_child(h_pl)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_v.add_child(sc)
+
+	var pgrid := GridContainer.new()
+	pgrid.columns = 3
+	pgrid.add_theme_constant_override("h_separation", 10)
+	pgrid.add_theme_constant_override("v_separation", 10)
+	sc.add_child(pgrid)
+
+	for aid in GameData.ARENA_ORDER:
+		var ar: Dictionary = GameData.ARENAS[aid]
+		var sel: bool = (GameData.selected_endless_arena == aid)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(368, 168)
+		btn.add_theme_stylebox_override("normal", _style_box(Color(0.10, 0.24, 0.34) if sel else Color(0.06, 0.10, 0.18), Color(1.0, 0.94, 0.38) if sel else Color(0.32, 0.72, 0.90), 12, 3 if sel else 2, 6, 4))
+		btn.pressed.connect(func():
+			AudioMgr.play_sfx("click")
+			GameData.selected_endless_arena = aid
+			GameData.save_progress()
+			_open_endless_panel()
+		)
+		pgrid.add_child(btn)
+		var cv := VBoxContainer.new()
+		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(cv)
+		var th := TextureRect.new()
+		th.texture = _get_tex(ar["bg"])
+		th.custom_minimum_size = Vector2(350, 114)
+		th.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		th.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		th.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(th)
+		var nl := Label.new()
+		var dtag := "▶ ESQ→DIR" if int(ar["dir"]) > 0 else "◀ DIR→ESQ"
+		nl.text = "%s (%s)" % [str(ar["name"]), dtag]
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.add_theme_font_size_override("font_size", 13)
+		nl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.45) if sel else Color(0.92, 0.96, 1.0))
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(nl)
+
+	# Right: Top 5 Local Ranking + Launch Button
+	var right_p := PanelContainer.new()
+	right_p.custom_minimum_size = Vector2(540, 0)
+	right_p.add_theme_stylebox_override("panel", _style_box(Color(0.06, 0.10, 0.18, 0.96), Color(1.0, 0.84, 0.30), 18, 2, 18, 16))
+	body.add_child(right_p)
+
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 12)
+	right_p.add_child(rv)
+
+	var rt := Label.new()
+	rt.text = "🏆 RANKING LOCAL — TOP 5"
+	rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rt.add_theme_font_override("font", font_display)
+	rt.add_theme_font_size_override("font_size", 32)
+	rt.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
+	rv.add_child(rt)
+
+	if GameData.endless_records.is_empty():
+		var emp := Label.new()
+		emp.text = "Nenhum recorde salvo ainda.\nSobreviva às ondas infinitas para entrar no Ranking Local!"
+		emp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD
+		emp.add_theme_font_size_override("font_size", 17)
+		emp.add_theme_color_override("font_color", Color(0.76, 0.86, 0.95))
+		rv.add_child(emp)
+	else:
+		for ri in range(GameData.endless_records.size()):
+			var rec: Dictionary = GameData.endless_records[ri]
+			var rc := PanelContainer.new()
+			rc.add_theme_stylebox_override("panel", _style_box(Color(0.09, 0.14, 0.24), Color(1.0, 0.86, 0.32) if ri == 0 else Color(0.32, 0.62, 0.82), 10, 2, 12, 8))
+			rv.add_child(rc)
+			var rl := Label.new()
+			rl.text = "#%d  •  ONDA %d  •  %d PTS\n%s (%s)" % [ri + 1, int(rec["wave"]), int(rec["score"]), str(rec["arena"]), str(rec.get("diff", "NORMAL"))]
+			rl.add_theme_font_size_override("font_size", 16)
+			rl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42) if ri == 0 else Color(0.90, 0.96, 1.0))
+			rc.add_child(rl)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_child(spacer)
+
+	var sel_ar: Dictionary = GameData.ARENAS.get(GameData.selected_endless_arena, GameData.ARENAS["mountain_gate"])
+	var info_l := Label.new()
+	info_l.text = "CENÁRIO ESCOLHIDO:\n%s\n(+25 🪙 a cada onda + Chefes a cada 5 ondas!)" % str(sel_ar["name"]).to_upper()
+	info_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	info_l.add_theme_font_size_override("font_size", 16)
+	info_l.add_theme_color_override("font_color", Color(0.45, 0.98, 0.72))
+	rv.add_child(info_l)
+
+	var b_go := _make_button("♾ INICIAR MODO INFINITO!", 486, 62, Color(0.08, 0.36, 0.48), Color(0.38, 0.98, 1.0), 24)
+	b_go.pressed.connect(func():
+		AudioMgr.play_sfx("click")
+		endless_panel.visible = false
+		_start_mode("ENDLESS")
+	)
+	rv.add_child(b_go)
 
 
 func _make_crypt_slot_button(label_txt: String, sub_txt: String, rect: Rect2, rot_deg: float, is_m2: bool, is_small: bool, callback: Callable) -> Button:
@@ -1333,34 +1571,17 @@ func _refresh_menu_layout() -> void:
 	if menu_shop_badge:
 		menu_shop_badge.text = "🪙 LOJA GALÁCTICA & CONQUISTAS  •  %d 🪙" % GameData.credits
 
-	var stage_sub := "Fase 1 — Posto dos Sóis Gêmeos"
-	if GameData.current_stage == 6:
-		stage_sub = "Fase 6 — Interior da Estrela Sombria (FINAL!)"
-		menu_stage_badge.text = "🌌 FASE 6: ESTRELA SOMBRIA (FINAL) • TROCAR"
-	elif GameData.current_stage == 5:
-		stage_sub = "Fase 5 — Planeta Glacial de Hoth (Nevasca!)"
-		menu_stage_badge.text = "❄ FASE 5: PLANETA GLACIAL HOTH • TROCAR"
-	elif GameData.current_stage == 4:
-		stage_sub = "Fase 4 — Forja Vulcânica de Mustafar!"
-		menu_stage_badge.text = "🔥 FASE 4: FORJA VULCÂNICA (LAVA+AR) • TROCAR"
-	elif GameData.current_stage == 3:
-		stage_sub = "Fase 3 — Base Oceânica (Canais Aquáticos!)"
-		menu_stage_badge.text = "★ FASE 3: BASE OCEÂNICA (ÁGUA+AR) • TROCAR"
-	elif GameData.current_stage == 2:
-		stage_sub = "Fase 2 — Invasão Total (Terra, Veículos & Ar!)"
-		menu_stage_badge.text = "★ FASE 2: TEMPESTADE ORBITAL (TERRA+AR) • TROCAR"
-	else:
-		menu_stage_badge.text = "MAPA: FASE 1 — SÓIS GÊMEOS  •  PRÓXIMA FASE"
+	var stage_sub := GameData.get_stage_display_name(GameData.current_stage)
+	menu_stage_badge.text = "MAPA (%d/48): %s • VER REFÚGIOS" % [GameData.get_cleared_count(), stage_sub]
 
 	var main_slots: Array
 	var base_slots: Array
 	if not is_m2:
-		# Exact coordinates calibrated over menu_m1_crypt.png
 		main_slots = [
-			{"txt": "AVENTURA — FASES", "sub": stage_sub + " (Ver Mapa 4K)", "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": _open_stage_selector},
-			{"txt": "SOBREVIVÊNCIA", "sub": "Hordas Infinitas  •  Recorde: %d" % GameData.best_score, "rect": Rect2(1148, 376, 488, 102), "rot": -2.0, "cb": func(): _start_mode("SURVIVAL")},
-			{"txt": "MINI-JOGOS", "sub": "Chuva Hadouken 2× — Ação Acelerada", "rect": Rect2(1148, 514, 482, 98), "rot": 0.0, "cb": func(): _start_mode("MINIGAME")},
-			{"txt": "ALMANAQUE 4K", "sub": "9 Defensores (3 Evoluções) & 11 Invasores", "rect": Rect2(1148, 650, 476, 98), "rot": 2.0, "cb": _open_almanac},
+			{"txt": "AVENTURA — 48 FASES", "sub": "8 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1148, 232, 496, 102), "rot": -4.0, "cb": _open_stage_selector},
+			{"txt": "♾ MODO INFINITO", "sub": "14 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1148, 376, 488, 102), "rot": -2.0, "cb": _open_endless_panel},
+			{"txt": "💀 BOSS RUSH 4K", "sub": "6 Chefes em Sequência + Bônus 🪙 Extra!", "rect": Rect2(1148, 514, 482, 98), "rot": 0.0, "cb": func(): _start_mode("BOSS_RUSH")},
+			{"txt": "ALMANAQUE 4K", "sub": "10 Defensores, 10 Fusões & 27 Invasores", "rect": Rect2(1148, 650, 476, 98), "rot": 2.0, "cb": _open_almanac},
 		]
 		base_slots = [
 			{"txt": "OPÇÕES", "rect": Rect2(1042, 845, 174, 70), "rot": 3.0, "cb": _open_options},
@@ -1368,12 +1589,11 @@ func _refresh_menu_layout() -> void:
 			{"txt": "CAPA", "rect": Rect2(1462, 882, 194, 76), "rot": 4.0, "cb": _enter_title},
 		]
 	else:
-		# Exact coordinates calibrated over menu_m2_holo.png
 		main_slots = [
-			{"txt": "AVENTURA — FASES", "sub": stage_sub + " (Ver Mapa 4K)", "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": _open_stage_selector},
-			{"txt": "SOBREVIVÊNCIA", "sub": "Hordas Infinitas  •  Recorde: %d" % GameData.best_score, "rect": Rect2(1196, 268, 514, 104), "rot": -2.8, "cb": func(): _start_mode("SURVIVAL")},
-			{"txt": "MINI-JOGOS", "sub": "Chuva Hadouken 2× — Ação Acelerada", "rect": Rect2(1208, 392, 490, 102), "rot": -1.4, "cb": func(): _start_mode("MINIGAME")},
-			{"txt": "ALMANAQUE 4K", "sub": "9 Defensores (3 Evoluções) & 11 Invasores", "rect": Rect2(1218, 516, 468, 94), "rot": 0.0, "cb": _open_almanac},
+			{"txt": "AVENTURA — 48 FASES", "sub": "8 Refúgios 4K  •  %s" % stage_sub, "rect": Rect2(1182, 138, 540, 108), "rot": -4.2, "cb": _open_stage_selector},
+			{"txt": "♾ MODO INFINITO", "sub": "14 Planetas + Ranking Top 5 • Rec: %d" % GameData.best_score, "rect": Rect2(1196, 268, 514, 104), "rot": -2.8, "cb": _open_endless_panel},
+			{"txt": "💀 BOSS RUSH 4K", "sub": "6 Chefes em Sequência + Bônus 🪙 Extra!", "rect": Rect2(1208, 392, 490, 102), "rot": -1.4, "cb": func(): _start_mode("BOSS_RUSH")},
+			{"txt": "ALMANAQUE 4K", "sub": "10 Defensores, 10 Fusões & 27 Invasores", "rect": Rect2(1218, 516, 468, 94), "rot": 0.0, "cb": _open_almanac},
 		]
 		base_slots = [
 			{"txt": "OPÇÕES", "rect": Rect2(1122, 866, 128, 62), "rot": 7.0, "cb": _open_options},
@@ -2250,6 +2470,7 @@ func _make_movie_sprite(tex_path: String, pos: Vector2, sc: float, z: int = 10, 
 
 
 func _enter_intro() -> void:
+	# Rebuilt in the EXACT 1st-movie 4K cinematic style — ZERO SUBTITLES, PURE CINEMA!
 	state = State.INTRO
 	intro_time = 0.0
 	_clear_world()
@@ -2259,41 +2480,20 @@ func _enter_intro() -> void:
 	title_panel.visible = false
 	menu_panel.visible = false
 	stage_select_panel.visible = false
+	if endless_panel:
+		endless_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
 	options_panel.visible = false
 	ghost_sprite.visible = false
-	intro_img_a.texture = _get_tex("res://assets/backgrounds/stage1_arena_4k.png")
+	intro_img_a.texture = _get_tex("res://assets/intro/intro_act1.png")
 	intro_img_a.modulate = Color(1, 1, 1, 1)
-	intro_img_b.modulate.a = 0.0
-	intro_prog_fill.color = Color(0.28, 1.0, 0.48, 0.95)
-	# Build LIVE ANIMATED MOVIE 1 actors (Farmer + 3 living Plants + 4 descending Ships + Marching Invaders — ZERO slide narration!)
-	movie_actors["farmer"] = _make_movie_sprite("res://assets/sprites/props/farmer_guardian.png", Vector2(290, 680), 0.52, 20, "res://assets/sprites/props/farmer_guardian_n.png")
-	movie_actors["p_bio"] = _make_movie_sprite("res://assets/sprites/plants/plant_disparadora.png", Vector2(465, 760), 0.34, 22, "res://assets/sprites/plants/plant_disparadora_n.png")
-	movie_actors["p_sun"] = _make_movie_sprite("res://assets/sprites/plants/plant_solaris.png", Vector2(585, 785), 0.36, 23, "res://assets/sprites/plants/plant_solaris_n.png")
-	movie_actors["p_ice"] = _make_movie_sprite("res://assets/sprites/plants/plant_crioflor.png", Vector2(705, 760), 0.33, 22, "res://assets/sprites/plants/plant_crioflor_n.png")
-	# 4 Enemy Ships descending across the sky!
-	movie_actors["ship1"] = _make_movie_sprite("res://assets/sprites/air/air_ship_dread.png", Vector2(2120, 120), 0.44, 15, "res://assets/sprites/air/air_ship_dread_n.png")
-	movie_actors["ship2"] = _make_movie_sprite("res://assets/sprites/air/air_ship_magma.png", Vector2(2280, 180), 0.38, 14, "res://assets/sprites/air/air_ship_magma_n.png")
-	movie_actors["ship3"] = _make_movie_sprite("res://assets/sprites/air/air_ship_snow.png", Vector2(2460, 95), 0.34, 13, "res://assets/sprites/air/air_ship_snow_n.png")
-	var heli_m := Sprite2D.new()
-	heli_m.texture = _get_tex("res://assets/sprites/air_sheets/heli_chinook_left.png")
-	heli_m.hframes = 4
-	heli_m.vframes = 4
-	heli_m.position = Vector2(2360, 235)
-	heli_m.scale = Vector2(0.85, 0.85)
-	heli_m.z_index = 16
-	movie_stage.add_child(heli_m)
-	movie_actors["heli"] = heli_m
-	# 4 Invaders marching out of the landing zone with REAL leg stride!
-	movie_actors["a1"] = _make_movie_sprite("res://assets/sprites/aliens/alien_trooper.png", Vector2(2040, 745), 0.34, 24, "res://assets/sprites/aliens/alien_trooper_n.png", 0.042)
-	movie_actors["a2"] = _make_movie_sprite("res://assets/sprites/aliens/alien_droid.png", Vector2(2140, 790), 0.34, 25, "res://assets/sprites/aliens/alien_droid_n.png", 0.042)
-	movie_actors["a3"] = _make_movie_sprite("res://assets/sprites/aliens/alien_bounty.png", Vector2(2240, 760), 0.36, 25, "res://assets/sprites/aliens/alien_bounty_n.png", 0.040)
-	movie_actors["boss"] = _make_movie_sprite("res://assets/sprites/aliens/alien_overlord.png", Vector2(2360, 755), 0.48, 26, "res://assets/sprites/aliens/alien_overlord_n.png", 0.036)
-	movie_actors["shot"] = _make_movie_sprite("res://assets/sprites/vfx/proj_bio.png", Vector2(-200, 740), 0.65, 30)
-	movie_actors["sfx_ships"] = false
-	movie_actors["sfx_shot"] = false
+	intro_img_b.texture = _get_tex("res://assets/intro/intro_act2.png")
+	intro_img_b.modulate = Color(1, 1, 1, 0)
+	intro_prog_fill.color = Color(0.28, 1.0, 0.48, 0.90)
+	movie_actors["sfx_act2"] = false
+	movie_actors["sfx_act3"] = false
 	_update_intro_visuals(0.0)
 	AudioMgr.play_bgm("bgm_title")
 
@@ -2306,85 +2506,40 @@ func _update_intro_visuals(dt: float) -> void:
 		_enter_title()
 		return
 
-	# Gentle cinematic camera push on the 4K homestead
-	var cam_u := clampf(intro_time / INTRO_DURATION, 0.0, 1.0)
-	intro_img_a.scale = Vector2.ONE * lerpf(1.0, 1.06, cam_u)
-	intro_img_a.position = Vector2(lerpf(0.0, -28.0, cam_u), lerpf(0.0, -10.0, cam_u))
-
-	# Farmer & 3 Plants acting live!
-	var farmer: Sprite2D = movie_actors.get("farmer")
-	if farmer:
-		var alert_u := clampf((intro_time - 2.2) / 1.4, 0.0, 1.0)
-		farmer.position.y = 680.0 + sin(intro_time * 3.2) * 4.0 - alert_u * 8.0
-		farmer.rotation = lerpf(0.0, -0.055, alert_u) + sin(intro_time * 5.0) * 0.012
-	for pk in ["p_bio", "p_sun", "p_ice"]:
-		var ps: Sprite2D = movie_actors.get(pk)
-		if ps:
-			var sc_b := 0.36 if pk == "p_sun" else 0.34
-			ps.scale = Vector2(sc_b, sc_b * (1.0 + sin(intro_time * 4.5 + ps.position.x * 0.01) * 0.04))
-
-	# Ships descend from orbit (2.0s -> 8.5s) with spinning Chinook rotors!
-	if intro_time > 2.2 and not bool(movie_actors.get("sfx_ships", false)):
-		movie_actors["sfx_ships"] = true
-		AudioMgr.play_sfx("heli", -3.0, 0.03)
-		AudioMgr.play_sfx("wave_horn", -5.0, 0.02)
-	var heli: Sprite2D = movie_actors.get("heli")
-	if heli:
-		heli.frame = int(intro_time * 18.0) % 16
-		var hu := clampf((intro_time - 2.4) / 7.5, 0.0, 1.0)
-		heli.position = Vector2(lerpf(2120.0, 1180.0, hu), lerpf(210.0, 265.0, hu) + sin(intro_time * 3.5) * 10.0)
-	var s1: Sprite2D = movie_actors.get("ship1")
-	if s1:
-		var su1 := clampf((intro_time - 1.8) / 5.4, 0.0, 1.0)
-		var se1 := 1.0 - pow(1.0 - su1, 2.2)
-		s1.position = Vector2(lerpf(2120.0, 1520.0, se1), lerpf(110.0, 565.0, se1))
-		s1.rotation = lerpf(-0.22, 0.0, se1)
-	var s2: Sprite2D = movie_actors.get("ship2")
-	if s2:
-		var su2 := clampf((intro_time - 2.6) / 5.6, 0.0, 1.0)
-		var se2 := 1.0 - pow(1.0 - su2, 2.0)
-		s2.position = Vector2(lerpf(2260.0, 1690.0, se2), lerpf(160.0, 485.0, se2))
-		s2.rotation = lerpf(-0.18, 0.0, se2)
-	var s3: Sprite2D = movie_actors.get("ship3")
-	if s3:
-		var su3 := clampf((intro_time - 3.2) / 5.5, 0.0, 1.0)
-		s3.position = Vector2(lerpf(2320.0, 1340.0, su3), lerpf(90.0, 325.0, su3))
-
-	# Invaders march out of the landed dropships with real bipedal leg-stride shader (6.8s -> 14.5s)!
-	if intro_time > 6.5:
-		var mu := clampf((intro_time - 6.5) / 7.5, 0.0, 1.0)
-		var targets := {"a1": [1680.0, 1140.0, 755.0], "a2": [1780.0, 1250.0, 810.0], "a3": [1860.0, 1360.0, 765.0], "boss": [1960.0, 1480.0, 750.0]}
-		for ak in targets.keys():
-			var asp: Sprite2D = movie_actors.get(ak)
-			if asp:
-				var arr: Array = targets[ak]
-				var wp := intro_time * (8.5 if ak == "a2" else 6.0)
-				asp.position = Vector2(lerpf(float(arr[0]), float(arr[1]), mu), float(arr[2]) - absf(sin(wp)) * 7.0)
-				if asp.material:
-					asp.material.set_shader_parameter("walk_phase", wp)
-
-	# Climax: Bio-Shooter fires a glowing 4K bolt at the marching invaders (11.5s+)!
-	var shot: Sprite2D = movie_actors.get("shot")
-	if shot and intro_time > 11.4:
-		if not bool(movie_actors.get("sfx_shot", false)):
-			movie_actors["sfx_shot"] = true
-			AudioMgr.play_sfx("cannon", -2.0)
-		var shu := clampf((intro_time - 11.4) / 1.4, 0.0, 1.0)
-		shot.position = Vector2(lerpf(520.0, 1150.0, shu), 740.0)
-		shot.visible = (shu < 1.0)
-	elif shot:
-		shot.visible = false
-
-	# Short cinematic captions (zero monotonous voice narration!)
-	if intro_time < 3.2:
-		intro_act_lbl.text = "DIMGAMES® CINEMA 4K — POSTO DOS SÓIS GÊMEOS"
-		intro_sub_lbl.text = "O fazendeiro e suas plantas percebem um movimento estranho nos céus..."
-	elif intro_time < 7.2:
-		intro_act_lbl.text = "ALERTA ORBITAL — FROTA INIMIGA DESCENDO!"
-		intro_sub_lbl.text = "Quatro naves invasoras rasgam o horizonte e pousam na fronteira da fazenda!"
+	# Pure 4K Cinematic Ken Burns across the 3 original film scenes (ZERO subtitles!)
+	var t1 := 4.8
+	var t2 := 9.6
+	if intro_time < t1:
+		var u := clampf(intro_time / t1, 0.0, 1.0)
+		intro_img_a.texture = _get_tex("res://assets/intro/intro_act1.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.0, 1.09, u)
+		intro_img_a.position = Vector2(lerpf(0.0, -26.0, u), lerpf(0.0, -14.0, u))
+		intro_img_a.modulate.a = 1.0
+		intro_img_b.modulate.a = clampf((intro_time - (t1 - 0.9)) / 0.9, 0.0, 1.0)
+		intro_img_b.texture = _get_tex("res://assets/intro/intro_act2.png")
+		intro_img_b.scale = Vector2.ONE * 1.02
+	elif intro_time < t2:
+		if not bool(movie_actors.get("sfx_act2", false)):
+			movie_actors["sfx_act2"] = true
+			AudioMgr.play_sfx("wave_horn", -5.0, 0.02)
+		var u := clampf((intro_time - t1) / (t2 - t1), 0.0, 1.0)
+		intro_img_a.texture = _get_tex("res://assets/intro/intro_act2.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.02, 1.11, u)
+		intro_img_a.position = Vector2(lerpf(-10.0, 22.0, u), lerpf(-8.0, 12.0, u))
+		intro_img_a.modulate.a = 1.0
+		intro_img_b.texture = _get_tex("res://assets/intro/intro_act3.png")
+		intro_img_b.modulate.a = clampf((intro_time - (t2 - 0.9)) / 0.9, 0.0, 1.0)
+		intro_img_b.scale = Vector2.ONE * 1.02
 	else:
-		intro_act_lbl.text = "A BATALHA VAI COMEÇAR!"
-		intro_sub_lbl.text = "As tropas alienígenas desembarcam em marcha — hora de defender a casa!"
+		if not bool(movie_actors.get("sfx_act3", false)):
+			movie_actors["sfx_act3"] = true
+			AudioMgr.play_sfx("heli", -4.0, 0.04)
+		var u := clampf((intro_time - t2) / (INTRO_DURATION - t2), 0.0, 1.0)
+		intro_img_a.texture = _get_tex("res://assets/intro/intro_act3.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.02, 1.10, u)
+		intro_img_a.position = Vector2(lerpf(14.0, -24.0, u), lerpf(8.0, -10.0, u))
+		intro_img_a.modulate.a = 1.0
+		intro_img_b.modulate.a = 0.0
 
 
 func _enter_title() -> void:
@@ -2397,6 +2552,8 @@ func _enter_title() -> void:
 	title_panel.visible = true
 	menu_panel.visible = false
 	stage_select_panel.visible = false
+	if endless_panel:
+		endless_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -2416,6 +2573,8 @@ func _enter_menu() -> void:
 	title_panel.visible = false
 	menu_panel.visible = true
 	stage_select_panel.visible = false
+	if endless_panel:
+		endless_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
@@ -2435,6 +2594,7 @@ func _start_mode(mode_name: String) -> void:
 
 
 func _enter_pre_match_video() -> void:
+	# Rebuilt in the EXACT 1st-movie 4K cinematic style — ZERO SUBTITLES, PURE HADOUKEN FILM!
 	state = State.PRE_MATCH
 	intro_time = 0.0
 	pre_match_boom_played = false
@@ -2445,26 +2605,18 @@ func _enter_pre_match_video() -> void:
 	title_panel.visible = false
 	menu_panel.visible = false
 	stage_select_panel.visible = false
+	if endless_panel:
+		endless_panel.visible = false
 	hud_panel.visible = false
 	modal_panel.visible = false
 	almanac_panel.visible = false
 	options_panel.visible = false
 	ghost_sprite.visible = false
-	intro_prog_fill.color = Color(0.28, 0.88, 1.0, 0.98)
-	intro_img_a.texture = _get_tex("res://assets/backgrounds/stage1_arena_4k.png")
-	intro_img_a.modulate = Color(0.92, 0.96, 1.0, 1.0)
-	intro_img_b.modulate.a = 0.0
-	# Build LIVE ANIMATED MOVIE 2: Blue Hadouken Comet strikes Sunflower & transforms it LIVE!
-	movie_actors["farmer"] = _make_movie_sprite("res://assets/sprites/props/farmer_guardian.png", Vector2(310, 685), 0.52, 20, "res://assets/sprites/props/farmer_guardian_n.png")
-	movie_actors["p_bio"] = _make_movie_sprite("res://assets/sprites/plants/plant_disparadora.png", Vector2(540, 765), 0.34, 21, "res://assets/sprites/plants/plant_disparadora_n.png")
-	movie_actors["p_sun"] = _make_movie_sprite("res://assets/sprites/plants/plant_solaris.png", Vector2(820, 755), 0.42, 24, "res://assets/sprites/plants/plant_solaris_n.png")
-	movie_actors["p_sun"].modulate = Color(1.0, 0.95, 0.65)
-	movie_actors["p_ice"] = _make_movie_sprite("res://assets/sprites/plants/plant_crioflor.png", Vector2(1090, 765), 0.34, 21, "res://assets/sprites/plants/plant_crioflor_n.png")
-	movie_actors["comet"] = _make_movie_sprite("res://assets/sprites/props/prop_solar_orb.png", Vector2(1820, -120), 0.72, 30)
-	movie_actors["boom"] = _make_movie_sprite("res://assets/sprites/vfx/vfx_exp_blue.png", Vector2(820, 725), 0.1, 35)
-	movie_actors["boom"].visible = false
-	movie_actors["bonus_comet"] = _make_movie_sprite("res://assets/sprites/props/prop_solar_orb.png", Vector2(820, 660), 0.34, 32)
-	movie_actors["bonus_comet"].visible = false
+	intro_prog_fill.color = Color(0.28, 0.88, 1.0, 0.92)
+	intro_img_a.texture = _get_tex("res://assets/intro/pre_act1.png")
+	intro_img_a.modulate = Color(1, 1, 1, 1)
+	intro_img_b.texture = _get_tex("res://assets/intro/pre_act2.png")
+	intro_img_b.modulate = Color(1, 1, 1, 0)
 	_update_pre_match_visuals(0.0)
 	AudioMgr.play_bgm("bgm_title")
 	AudioMgr.play_sfx("mega_hadouken", -2.0, 0.0)
@@ -2475,73 +2627,40 @@ func _update_pre_match_visuals(dt: float) -> void:
 	intro_prog_fill.size.x = 1920.0 * clampf(intro_time / PRE_MATCH_DURATION, 0.0, 1.0)
 	if intro_time >= PRE_MATCH_DURATION:
 		_clear_movie_stage()
-		intro_prog_fill.color = Color(0.22, 1.0, 0.45, 0.95)
+		intro_prog_fill.color = Color(0.22, 1.0, 0.45, 0.90)
 		_start_stage1()
 		return
 
-	var farmer: Sprite2D = movie_actors.get("farmer")
-	var sun: Sprite2D = movie_actors.get("p_sun")
-	var comet: Sprite2D = movie_actors.get("comet")
-	var boom: Sprite2D = movie_actors.get("boom")
-	var bcomet: Sprite2D = movie_actors.get("bonus_comet")
-
-	if intro_time < 3.8:
-		# Act 1: Giant Blue Hadouken Comet streaks across the sky toward the Sunflower!
-		var u := clampf(intro_time / 3.8, 0.0, 1.0)
-		var ease_u := u * u
-		comet.visible = true
-		comet.position = Vector2(lerpf(1840.0, 820.0, ease_u), lerpf(-90.0, 715.0, ease_u))
-		comet.scale = Vector2.ONE * lerpf(0.55, 0.95, ease_u)
-		if farmer:
-			farmer.position.x = 310.0
-			farmer.rotation = -0.06 * u
-		if sun:
-			sun.scale = Vector2.ONE * (0.40 + sin(intro_time * 8.0) * 0.02)
-		intro_act_lbl.text = "COMETA HADOUKEN — O PODER RASGA O CÉU!"
-		intro_sub_lbl.text = "Um cometa de energia azul Hadouken mergulha direto em direção ao Girassol!"
-	elif intro_time < 6.4:
-		# Act 2: Dramatic Blue Electric Explosion Impact!
+	var t1 := 3.5
+	var t2 := 6.8
+	if intro_time < t1:
+		var u := clampf(intro_time / t1, 0.0, 1.0)
+		intro_img_a.texture = _get_tex("res://assets/intro/pre_act1.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.0, 1.10, u)
+		intro_img_a.position = Vector2(lerpf(0.0, -24.0, u), lerpf(0.0, -10.0, u))
+		intro_img_a.modulate = Color(1, 1, 1, 1)
+		intro_img_b.texture = _get_tex("res://assets/intro/pre_act2.png")
+		intro_img_b.modulate.a = clampf((intro_time - (t1 - 0.7)) / 0.7, 0.0, 1.0)
+	elif intro_time < t2:
 		if not pre_match_boom_played:
 			pre_match_boom_played = true
 			AudioMgr.play_sfx("explosion", -1.0, 0.04)
 			AudioMgr.play_sfx("plant_food", -2.0, 0.02)
-		var u := clampf((intro_time - 3.8) / 2.6, 0.0, 1.0)
-		comet.visible = false
-		boom.visible = true
-		boom.scale = Vector2.ONE * lerpf(0.6, 3.8, pow(u, 0.45))
-		boom.modulate.a = clampf(1.2 - u * 1.1, 0.0, 1.0)
-		var shk := maxf(0.0, 1.0 - u * 1.8) * 18.0
-		movie_stage.position = Vector2(randf_range(-shk, shk), randf_range(-shk, shk))
-		if farmer:
-			# Farmer braces against the shockwave!
-			farmer.position.x = lerpf(310.0, 265.0, sin(u * PI))
-			farmer.rotation = lerpf(-0.06, -0.14, sin(u * PI))
-		if sun:
-			sun.modulate = Color(1, 1, 1, 1)
-			sun.scale = Vector2.ONE * lerpf(0.42, 0.54, u)
-			if sun.material:
-				sun.material.set_shader_parameter("glow_amount", lerpf(1.4, 0.45, u))
-		intro_act_lbl.text = "IMPACTO ELÉTRICO HADOUKEN NA FAZENDA!"
-		intro_sub_lbl.text = "Raios azuis envolvem o núcleo e a coroa do Girassol!"
+		var u := clampf((intro_time - t1) / (t2 - t1), 0.0, 1.0)
+		var shk := maxf(0.0, 1.0 - u * 2.2) * 14.0
+		intro_img_a.texture = _get_tex("res://assets/intro/pre_act2.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.04, 1.12, u)
+		intro_img_a.position = Vector2(randf_range(-shk, shk), randf_range(-shk, shk))
+		intro_img_a.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		intro_img_b.texture = _get_tex("res://assets/intro/pre_act3.png")
+		intro_img_b.modulate.a = clampf((intro_time - (t2 - 0.8)) / 0.8, 0.0, 1.0)
 	else:
-		# Act 3: Super Girassol Hadouken awakens & launches a shimmering Blue Hadouken Comet!
-		movie_stage.position = Vector2.ZERO
-		boom.visible = false
-		var u := clampf((intro_time - 6.4) / (PRE_MATCH_DURATION - 6.4), 0.0, 1.0)
-		if sun:
-			var sc := 0.52 + sin(intro_time * 6.0) * 0.025
-			sun.scale = Vector2(sc, sc)
-			if sun.material:
-				sun.material.set_shader_parameter("glow_amount", 0.35 + 0.25 * sin(intro_time * 7.0))
-		if farmer:
-			farmer.position.x = lerpf(farmer.position.x, 315.0, min(1.0, dt * 4.0))
-			farmer.rotation = 0.04 * sin(intro_time * 4.0)
-		if bcomet:
-			bcomet.visible = true
-			bcomet.position = Vector2(lerpf(820.0, 1020.0, u), lerpf(640.0, 420.0, u) - sin(u * PI) * 85.0)
-			bcomet.scale = Vector2.ONE * (0.36 + sin(intro_time * 9.0) * 0.04)
-		intro_act_lbl.text = "DESPERTAR DO SUPER GIRASSOL HADOUKEN!"
-		intro_sub_lbl.text = "Núcleo e aura azulados de pura energia Hadouken prontos para a batalha!"
+		var u := clampf((intro_time - t2) / (PRE_MATCH_DURATION - t2), 0.0, 1.0)
+		intro_img_a.texture = _get_tex("res://assets/intro/pre_act3.png")
+		intro_img_a.scale = Vector2.ONE * lerpf(1.02, 1.09, u)
+		intro_img_a.position = Vector2(lerpf(-10.0, 16.0, u), lerpf(6.0, -8.0, u))
+		intro_img_a.modulate = Color(1, 1, 1, 1)
+		intro_img_b.modulate.a = 0.0
 
 
 func _clear_world() -> void:
@@ -2550,6 +2669,8 @@ func _clear_world() -> void:
 	grid.clear()
 	plants.clear()
 	aliens.clear()
+	boulders.clear()
+	death_anims.clear()
 	projectiles.clear()
 	suns.clear()
 	mowers.clear()
@@ -2585,22 +2706,63 @@ func _clear_world() -> void:
 		boss_bar_box.visible = false
 
 
+func _spawn_boulder(row: int, col: int, is_giant: bool = false) -> void:
+	if row < 0 or row >= GameData.ROWS or col < 0 or col >= GameData.COLS:
+		return
+	if grid[row][col] != null:
+		return
+	var wpos := GameData.cell_to_world(row, col)
+	var dsc := GameData.row_depth_scale(row)
+	var bsc := (0.31 if is_giant else 0.24) * dsc
+	var node := Node2D.new()
+	node.position = wpos
+	node.z_index = int(wpos.y) + 1
+	var sh := _make_shadow((114.0 if is_giant else 88.0) * dsc, 28.0 * dsc)
+	sh.position = Vector2(0.0, 14.0 * dsc)
+	node.add_child(sh)
+	var sp := Sprite2D.new()
+	sp.texture = _get_tex("res://assets/sprites/props/prop_boulder_4k.png")
+	sp.scale = Vector2(bsc, bsc)
+	sp.position = Vector2(0.0, -(218.0 * bsc) + 14.0 * dsc)
+	var rim_b := Color(0.55, 0.88, 1.0, 0.75) if GameData.is_ice_row(row) else (Color(1.0, 0.48, 0.16, 0.75) if GameData.is_lava_row(row) else Color(0.86, 0.80, 0.70, 0.55))
+	sp.material = _make_25d_mat("res://assets/sprites/props/prop_boulder_4k_n.png", rim_b, 0.0, 0.0)
+	node.add_child(sp)
+	world_layer.add_child(node)
+	var bobj := {
+		"id": "boulder",
+		"role": "boulder",
+		"row": row,
+		"col": col,
+		"pos": wpos,
+		"giant": is_giant,
+		"climb_h": (98.0 if is_giant else 72.0) * dsc,
+		"half_w": (64.0 if is_giant else 50.0) * dsc,
+		"node": node,
+		"sprite": sp,
+	}
+	grid[row][col] = bobj
+	boulders.append(bobj)
+
+
 func _start_stage1() -> void:
 	_clear_world()
 	state = State.PLAYING
+	boss_rush_kills = 0
+	var arena := GameData.get_active_arena()
+	var ltr := GameData.is_left_to_right()
+	var hazard: String = str(arena.get("hazard", "none"))
 	if atmo_rect:
 		atmo_rect.visible = not GameData.perf_mode
-	# Load correct 4K arena texture for Stage 1..6!
-	var bg_path := "res://assets/backgrounds/stage%d_arena_4k.png" % clampi(GameData.current_stage, 1, 6)
-	var arena_tex := _get_tex(bg_path)
+	# Load correct 4K arena texture (any of the 14 arenas across 8 Refuges / 48 Stages!)
+	var arena_tex := _get_tex(str(arena["bg"]))
 	if arena_tex:
 		arena_sprite.texture = arena_tex
 		arena_sprite.scale = Vector2(1920.0 / float(arena_tex.get_width()), 1080.0 / float(arena_tex.get_height()))
 
-	# Update animated Special Lanes on Rows 1 and 3 for Stages 3 (Water), 4 (Lava), 5 (Ice) and 6 (Quantum)!
+	# Update animated Special Lanes on Rows 1 and 3 for Water, Lava, Ice and Quantum arenas!
 	for wi in range(water_canal_polys.size()):
 		var wpoly: Polygon2D = water_canal_polys[wi]
-		if GameData.current_stage >= 3 and wi < GameData.STAGE3_WATER_ROWS.size():
+		if (hazard in ["water", "lava", "ice", "quantum"]) and wi < GameData.STAGE3_WATER_ROWS.size():
 			var wrow: int = int(GameData.STAGE3_WATER_ROWS[wi])
 			var y0 := GameData.row_edge_y(float(wrow))
 			var y1 := GameData.row_edge_y(float(wrow + 1))
@@ -2614,11 +2776,11 @@ func _start_stage1() -> void:
 			])
 			var wmat: ShaderMaterial = wpoly.material
 			if wmat:
-				if GameData.current_stage == 4:
+				if hazard == "lava":
 					wmat.shader = shader_lava
-				elif GameData.current_stage == 5:
+				elif hazard == "ice":
 					wmat.shader = shader_snow
-				elif GameData.current_stage == 6:
+				elif hazard == "quantum":
 					wmat.shader = shader_quantum
 				else:
 					wmat.shader = shader_ocean
@@ -2631,6 +2793,8 @@ func _start_stage1() -> void:
 	title_panel.visible = false
 	menu_panel.visible = false
 	stage_select_panel.visible = false
+	if endless_panel:
+		endless_panel.visible = false
 	shop_panel.visible = false
 	if garage_panel:
 		garage_panel.visible = false
@@ -2641,19 +2805,19 @@ func _start_stage1() -> void:
 	game_speed = 1.0
 	btn_speed.text = "1×"
 	score = 0
-	var base_sun := 350 if GameData.current_stage >= 5 else (300 if GameData.current_stage == 4 else (275 if GameData.current_stage == 3 else (250 if (GameData.game_mode == "MINIGAME" or GameData.current_stage == 2) else 150)))
+	var base_sun := 650 if GameData.game_mode == "BOSS_RUSH" else (400 if GameData.game_mode == "ENDLESS" else (350 if GameData.current_stage >= 5 else (300 if GameData.current_stage == 4 else (275 if GameData.current_stage == 3 else (250 if GameData.current_stage == 2 else 150)))))
 	sun_energy = base_sun + int(GameData.upgrades.get("start_sun", 0)) * 50
 	selected_plant = ""
 	shovel_mode = false
 	evolve_mode = false
 	food_mode = false
-	plant_food_count = mini(GameData.get_max_food_slots(), 1 + int(GameData.upgrades.get("cosmic_belt", 0)))
+	plant_food_count = mini(GameData.get_max_food_slots(), (2 if GameData.game_mode == "BOSS_RUSH" else 1) + int(GameData.upgrades.get("cosmic_belt", 0)))
 	mega_charge = 0.0
 	slowmo_timer = 0.0
 	wave_index = 0
-	wave_timer = 7.0
+	wave_timer = 6.5
 	stage_elapsed = 0.0
-	sky_sun_timer = 4.2
+	sky_sun_timer = 5.5 if GameData.is_night_arena() else 4.2
 	aliens_killed = 0
 	plants_planted = 0
 
@@ -2666,9 +2830,19 @@ func _start_stage1() -> void:
 	for pid in GameData.PLANT_ORDER:
 		cooldowns[pid] = 0.0
 
-	# Spawn 4K Frontier Farmer standing watch by the homestead door on the left!
+	# Spawn Climbable Large & Giant Boulders on rocky Refuges (Mountain Gate, Lava Cavern, Glacial, Abandoned Wasteland)!
+	var aid_now := GameData.get_arena_id_for_stage()
+	if aid_now in ["mountain_gate", "mountain_lava", "frozen_day", "frozen_night", "abandoned_outpost"]:
+		var sub_b := GameData.get_substage_index()
+		if GameData.game_mode == "ENDLESS" or sub_b >= 1:
+			_spawn_boulder(1, 3, true)
+			_spawn_boulder(3, 4, false)
+			if sub_b >= 3 or GameData.game_mode == "ENDLESS":
+				_spawn_boulder(2, 2, true)
+
+	# Spawn 4K Frontier Farmer standing watch by the House (LEFT) or Refuge Installation Gate (RIGHT for LTR)!
 	farmer_node = Node2D.new()
-	var f_pos := Vector2(182.0, 560.0) if GameData.current_stage == 1 else Vector2(246.0, 615.0)
+	var f_pos := Vector2(1725.0, 610.0) if ltr else (Vector2(182.0, 560.0) if GameData.current_stage == 1 else Vector2(246.0, 615.0))
 	farmer_node.position = f_pos
 	farmer_node.z_index = int(f_pos.y) + 5
 	var f_sh := _make_shadow(96.0, 24.0)
@@ -2676,13 +2850,14 @@ func _start_stage1() -> void:
 	farmer_node.add_child(f_sh)
 	farmer_sprite = Sprite2D.new()
 	farmer_sprite.texture = _get_tex("res://assets/sprites/props/farmer_guardian.png")
+	farmer_sprite.flip_h = ltr
 	farmer_sprite.scale = Vector2(0.32, 0.32)
 	farmer_sprite.position = Vector2(0, -48.0)
 	farmer_sprite.material = _make_25d_mat("res://assets/sprites/props/farmer_guardian_n.png", Color(1.0, 0.86, 0.52, 0.72), 0.008, 2.2)
 	farmer_node.add_child(farmer_sprite)
 	world_layer.add_child(farmer_node)
 
-	# Spawn 5 Stage-Themed Base Defense Line Protectors (different 4K model per stage or Garage choice + rebuildable!)
+	# Spawn 5 Refuge-Themed Base Defense Line Protectors (RIGHT door for LTR Refuges 2-8, LEFT door for Refuge 1!)
 	var mower_id := GameData.get_active_mower_id()
 	var mower_def: Dictionary = GameData.MOWER_MODELS[mower_id]
 	for r in range(GameData.ROWS):
@@ -2690,7 +2865,7 @@ func _start_stage1() -> void:
 		var cy := GameData.row_center_y(r)
 		var b := GameData.y_to_x_bounds(cy)
 		var dsc := GameData.row_depth_scale(r)
-		var pos := Vector2(b.x - 56.0 * dsc, cy + 8.0)
+		var pos := Vector2(b.y + 56.0 * dsc, cy + 8.0) if ltr else Vector2(b.x - 56.0 * dsc, cy + 8.0)
 		m_node.position = pos
 		m_node.z_index = int(pos.y)
 		var sh := _make_shadow(92.0 * dsc, 24.0 * dsc)
@@ -2698,6 +2873,7 @@ func _start_stage1() -> void:
 		m_node.add_child(sh)
 		var sp := Sprite2D.new()
 		sp.texture = _get_tex(mower_def["tex"])
+		sp.flip_h = ltr
 		sp.scale = Vector2(0.28 * dsc, 0.28 * dsc)
 		var rim_m: Color = Color(1.0, 0.88, 0.28, 0.95) if int(GameData.upgrades.get("super_mowers", 0)) > 0 else mower_def["rim"]
 		sp.material = _make_25d_mat(mower_def["norm"], rim_m, 0.005, 4.0)
@@ -2709,38 +2885,21 @@ func _start_stage1() -> void:
 			"y": pos.y,
 			"home_x": pos.x,
 			"left_edge": b.x,
+			"right_edge": b.y,
 			"active": false,
 			"spent": false,
-			"rebuild_steps": 0, # 0 -> 1 (50%) -> 2 (100% restored!)
+			"rebuild_steps": 0,
 			"node": m_node,
 			"sprite": sp,
 		})
 
-	var mode_banner := "FASE 1 — DEFENDA O POSTO DOS SÓIS GÊMEOS!"
-	var b_col := Color(0.48, 0.96, 0.65)
-	if GameData.current_stage == 2:
-		mode_banner = "FASE 2 — TEMPESTADE ORBITAL: TERRA, VEÍCULOS & AR!"
-		b_col = Color(0.45, 0.92, 1.0)
-	elif GameData.current_stage == 3:
-		mode_banner = "FASE 3 — BASE OCEÂNICA: CANAIS AQUÁTICOS & LEVIATÃ!"
-		b_col = Color(0.24, 0.98, 0.88)
-	elif GameData.current_stage == 4:
-		mode_banner = "FASE 4 — FORJA VULCÂNICA DE MUSTAFAR: LAVA & METEOROS!"
-		b_col = Color(1.0, 0.46, 0.16)
-	elif GameData.current_stage == 5:
-		mode_banner = "FASE 5 — PLANETA GLACIAL DE HOTH: NEVASCA & TITÃ DE GELO!"
-		b_col = Color(0.65, 0.94, 1.0)
-	elif GameData.current_stage == 6:
-		mode_banner = "FASE 6 — INTERIOR DA ESTRELA SOMBRIA: GRANDE FINAL GALÁCTICO!"
-		b_col = Color(0.98, 0.34, 0.94)
-	if GameData.game_mode == "SURVIVAL":
-		mode_banner = "SOBREVIVÊNCIA INFINITA — RESISTA O MÁXIMO QUE PUDER!"
-	elif GameData.game_mode == "MINIGAME":
-		mode_banner = "MINI-JOGO: CHUVA HADOUKEN 2× — ENERGIA DOBRADA!"
-	_show_banner(mode_banner, b_col, 3.2)
-	_show_guardian_tip(GameData.current_stage)
-	var bgm_key := "bgm_stage%d" % clampi(GameData.current_stage, 1, 6)
-	AudioMgr.play_bgm(bgm_key)
+	var mode_banner := GameData.get_stage_display_name()
+	if ltr and GameData.game_mode == "ADVENTURE":
+		mode_banner += "  •  INVASÃO ESQ ▶ DIR!"
+	var b_col := Color(1.0, 0.36, 0.34) if GameData.game_mode == "BOSS_RUSH" else (Color(0.38, 0.96, 1.0) if GameData.game_mode == "ENDLESS" else Color(0.48, 0.96, 0.65))
+	_show_banner(mode_banner, b_col, 3.4)
+	_show_guardian_tip(GameData.get_refuge_for_stage())
+	AudioMgr.play_bgm(str(arena.get("bgm", "bgm_stage1")))
 	_update_hud()
 
 
@@ -3084,16 +3243,22 @@ func _input(event: InputEvent) -> void:
 				elif selected_plant != "":
 					if grid[cell.y][cell.x] != null:
 						var existing_p: Dictionary = grid[cell.y][cell.x]
-						var fid := GameData.get_fusion_id(selected_plant, existing_p["id"])
-						if fid != "":
-							_try_fuse_card_onto_plant(selected_plant, cell.y, cell.x, fid)
-						elif existing_p["id"] == selected_plant:
-							_try_evolve_plant(cell.y, cell.x)
+						if str(existing_p.get("role", "")) == "boulder":
+							_spawn_floating_text("🪨 PEDRA! EXPLODA C/ SUPERNOVA", existing_p["pos"] + Vector2(0, -52), Color(1.0, 0.78, 0.35))
+						else:
+							var dst_key: String = str(existing_p.get("fusion_id", existing_p["id"]))
+							var fid := GameData.get_fusion_id(selected_plant, dst_key)
+							if fid != "":
+								_try_fuse_card_onto_plant(selected_plant, cell.y, cell.x, fid)
+							elif existing_p["id"] == selected_plant and str(existing_p.get("fusion_id", "")) == "":
+								_try_evolve_plant(cell.y, cell.x)
 					else:
 						_try_place_plant(selected_plant, cell.y, cell.x)
 				elif grid[cell.y][cell.x] != null:
 					var clicked_p: Dictionary = grid[cell.y][cell.x]
-					if float(clicked_p.get("frozen_timer", 0.0)) > 0.0:
+					if str(clicked_p.get("role", "")) == "boulder":
+						_spawn_floating_text("🪨 PEDRA ESCALÁVEL (INIMIGOS SOBEM!)", clicked_p["pos"] + Vector2(0, -52), Color(0.95, 0.85, 0.55))
+					elif float(clicked_p.get("frozen_timer", 0.0)) > 0.0:
 						clicked_p["frozen_timer"] = 0.0
 						AudioMgr.play_sfx("ice_hit", -3.0)
 						_spawn_burst(clicked_p["pos"] + Vector2(0, -24), Color(0.72, 0.96, 1.0), 14)
@@ -3149,6 +3314,7 @@ func _try_place_plant(pid: String, row: int, col: int) -> void:
 	# Sprite foot-locked at Y=474/512 -> sits dead-center on the square tile!
 	var sp := Sprite2D.new()
 	sp.texture = _get_tex(pdata["texture"])
+	sp.flip_h = GameData.is_left_to_right()
 	sp.scale = Vector2(base_sc, base_sc)
 	sp.position = Vector2(0.0, -(218.0 * base_sc) + 12.0 * dsc)
 	var mat := _make_25d_mat(pdata["normal"], Color(pdata["accent"].r, pdata["accent"].g, pdata["accent"].b, 0.65), 0.014, 2.6)
@@ -3257,32 +3423,39 @@ func _try_evolve_plant(row: int, col: int) -> bool:
 
 
 func _apply_fusion_to_plant(dst_p: Dictionary, fid: String) -> void:
-	var fdata: Dictionary = GameData.FUSIONS[fid]
+	var fdata: Dictionary = GameData.get_fusion_def(fid)
+	if fdata.is_empty():
+		return
+	var is_triple: bool = bool(fdata.get("triple", false))
 	dst_p["fusion_id"] = fid
 	dst_p["role"] = fdata["role"]
 	dst_p["max_hp"] = float(fdata["hp"])
 	dst_p["hp"] = float(fdata["hp"])
 	dst_p["hp_bg"].visible = false
 	dst_p["sprite"].texture = _get_tex(fdata["tex"])
+	dst_p["sprite"].flip_h = GameData.is_left_to_right()
 	var nt := _get_tex(fdata["norm"])
 	if nt:
 		dst_p["mat"].set_shader_parameter("normal_tex", nt)
 	var dsc := GameData.row_depth_scale(int(dst_p["row"]))
-	var bsc := 0.28 * dsc
+	var bsc := (0.31 if is_triple else 0.28) * dsc
 	dst_p["base_sc"] = bsc
 	dst_p["sprite"].position = Vector2(0.0, -(218.0 * bsc) + 12.0 * dsc)
-	dst_p["sprite"].scale = Vector2(bsc * 1.35, bsc * 1.35)
+	dst_p["sprite"].scale = Vector2(bsc * 1.4, bsc * 1.4)
 	var tw := create_tween()
-	tw.tween_property(dst_p["sprite"], "scale", Vector2(bsc, bsc), 0.32).set_trans(Tween.TRANS_ELASTIC)
-	dst_p["glow"] = 2.0
+	tw.tween_property(dst_p["sprite"], "scale", Vector2(bsc, bsc), 0.34).set_trans(Tween.TRANS_ELASTIC)
+	dst_p["glow"] = 2.6 if is_triple else 2.0
 	dst_p["sun_timer"] = float(fdata.get("sun_interval", 8.5))
 	AudioMgr.play_sfx("evolve", -1.0, 0.02)
-	AudioMgr.play_sfx("plant_food", -3.0, 0.04)
-	_spawn_vfx_explosion(dst_p["pos"] + Vector2(0, -24), "purple", 160.0)
-	_spawn_burst(dst_p["pos"] + Vector2(0, -20), fdata["accent"], 26, true)
-	_spawn_floating_text("✨ %s!" % fdata["name"], dst_p["pos"] + Vector2(0, -78), Color(1.0, 0.94, 0.42))
-	score += 400
-	farmer_react_timer = 1.6
+	AudioMgr.play_sfx("plant_food", -2.0, 0.04)
+	_spawn_vfx_explosion(dst_p["pos"] + Vector2(0, -24), "blue" if is_triple else "purple", 210.0 if is_triple else 160.0)
+	_spawn_burst(dst_p["pos"] + Vector2(0, -20), fdata["accent"], 34 if is_triple else 26, true)
+	_spawn_floating_text("✨ %s!" % fdata["name"], dst_p["pos"] + Vector2(0, -82), Color(1.0, 0.94, 0.35))
+	score += 900 if is_triple else 400
+	if is_triple:
+		screen_shake = 12.0
+		_notify_achievement("first_triple")
+	farmer_react_timer = 1.8
 
 
 func _try_fuse_board_plants(sr: int, sc: int, dr: int, dc: int) -> bool:
@@ -3290,11 +3463,15 @@ func _try_fuse_board_plants(sr: int, sc: int, dr: int, dc: int) -> bool:
 	var dst_p = grid[dr][dc]
 	if src_p == null or dst_p == null:
 		return false
-	var fid := GameData.get_fusion_id(src_p["id"], dst_p["id"])
+	if str(src_p.get("role", "")) == "boulder" or str(dst_p.get("role", "")) == "boulder":
+		return false
+	var src_key: String = str(src_p.get("fusion_id", src_p["id"]))
+	var dst_key: String = str(dst_p.get("fusion_id", dst_p["id"]))
+	var fid := GameData.get_fusion_id(src_key, dst_key)
 	if fid == "":
 		_spawn_floating_text("SEM RECEITA DE FUSÃO!", dst_p["pos"] + Vector2(0, -56), Color(1.0, 0.55, 0.38))
 		return false
-	# Consume dragged plant and transform destination into 4K Hybrid Fusion!
+	# Consume dragged plant and transform destination into Double or TRIPLE 4K Hybrid Fusion!
 	src_p["node"].queue_free()
 	plants.erase(src_p)
 	grid[sr][sc] = null
@@ -3679,31 +3856,51 @@ func _spawn_sun(start_pos: Vector2, target_pos: Vector2, value: int = 25) -> voi
 	})
 
 
-func _spawn_alien(aid: String, row: int) -> void:
+func _spawn_alien(aid: String, row: int, force_mid_emerge: bool = false) -> void:
 	var adata: Dictionary = GameData.ALIENS[aid]
 	var mult := GameData.get_difficulty_mult()
+	if GameData.game_mode == "ENDLESS" and wave_index > 4:
+		mult *= (1.0 + float(wave_index - 4) * 0.08)
+	var ltr := GameData.is_left_to_right()
 	var cy := GameData.row_center_y(row)
 	var b := GameData.y_to_x_bounds(cy)
 	var dsc := GameData.row_depth_scale(row)
-	var start_pos := Vector2(max(1860.0, b.y + 130.0) + randf_range(0.0, 45.0), cy)
+	var has_sheet: bool = adata.has("sheet_4x4")
+	var emerge_frames: int = int(adata.get("emerge_frames", 0))
+	var do_mid_emerge: bool = has_sheet and emerge_frames > 0 and (force_mid_emerge or (bool(adata.get("emerge_mid", false)) and randf() < 0.52))
+	var start_pos := Vector2(min(55.0, b.x - 125.0) - randf_range(0.0, 45.0), cy) if ltr else Vector2(max(1860.0, b.y + 130.0) + randf_range(0.0, 45.0), cy)
+	if do_mid_emerge:
+		# Emerge RIGHT OUT OF THE GROUND in the middle of the battlefield!
+		var mid_col := randi_range(1, 4) if ltr else randi_range(4, 7)
+		if grid[row][mid_col] != null and str(grid[row][mid_col].get("role", "")) == "boulder":
+			mid_col = (mid_col + 1) % GameData.COLS
+		start_pos = GameData.cell_to_world(row, mid_col) + Vector2(randf_range(-18.0, 18.0), 0.0)
 
 	var node := Node2D.new()
 	node.position = start_pos
 	node.z_index = int(start_pos.y) + 2
 
-	var sc := float(adata["scale"]) * 0.27 * dsc
+	var sc := float(adata["scale"]) * (0.62 if has_sheet else 0.27) * dsc
 	var shadow := _make_shadow(88.0 * float(adata["scale"]) * dsc, 24.0 * dsc)
 	shadow.position = Vector2(0, 26.0 * dsc)
 	node.add_child(shadow)
 
 	var sp := Sprite2D.new()
-	sp.texture = _get_tex(adata["texture"])
-	sp.scale = Vector2(sc, sc)
-	sp.position = Vector2(0, -34.0 * float(adata["scale"]) * dsc)
-	var mat := _make_25d_mat(adata["normal"], adata["rim"], 0.014, 4.2 if aid == "droid" else 3.0)
-	# Real bipedal/mechanical stride animation in shader so invaders truly WALK instead of sliding!
+	sp.texture = _get_tex(adata["sheet_4x4"] if has_sheet else adata["texture"])
+	if has_sheet:
+		sp.hframes = 4
+		sp.vframes = 4
+		sp.frame = 0 if emerge_frames > 0 else 6
+		sp.flip_h = not ltr # 4x4 sheets face RIGHT by default!
+		sp.scale = Vector2(sc, sc)
+		sp.position = Vector2(0, -30.0 * float(adata["scale"]) * dsc)
+	else:
+		sp.flip_h = ltr # Classic 4K sprites face LEFT by default!
+		sp.scale = Vector2(sc, sc)
+		sp.position = Vector2(0, -34.0 * float(adata["scale"]) * dsc)
+	var mat := _make_25d_mat(adata["normal"], adata["rim"], 0.0 if has_sheet else 0.014, 4.2 if aid == "droid" else 3.0)
 	var is_veh: bool = bool(adata.get("vehicle", false))
-	mat.set_shader_parameter("walk_amp", 0.014 if is_veh else 0.044)
+	mat.set_shader_parameter("walk_amp", 0.0 if has_sheet else (0.014 if is_veh else 0.044))
 	sp.material = mat
 	node.add_child(sp)
 
@@ -3729,10 +3926,14 @@ func _spawn_alien(aid: String, row: int) -> void:
 		"y": start_pos.y,
 		"hp": hp_val,
 		"max_hp": hp_val,
-		"speed": float(adata["speed"]) * (1.0 + (mult - 1.0) * 0.25),
+		"speed": float(adata["speed"]) * (1.0 + (mult - 1.0) * 0.20),
 		"dps": float(adata["dps"]) * mult,
 		"score": int(adata["score"]),
 		"boss": bool(adata["boss"]),
+		"has_sheet": has_sheet,
+		"emerge_frames": emerge_frames,
+		"emerging": (has_sheet and emerge_frames > 0),
+		"anim_t": 0.0,
 		"heat_shield_active": bool(adata.get("heat_shield", false)),
 		"emperor_enraged": false,
 		"portal_cd": 0.0,
@@ -3750,9 +3951,14 @@ func _spawn_alien(aid: String, row: int) -> void:
 		"hp_fill": hp_fill,
 	}
 	aliens.append(obj)
-	if GameData.is_water_row(row):
+	if do_mid_emerge:
+		AudioMgr.play_sfx("lava_rumble", -5.0, 0.12)
+		var em_col := Color(0.55, 0.92, 1.0) if aid.begins_with("frozen") else (Color(1.0, 0.48, 0.14) if ("flame" in aid or "magma" in aid or "lava" in aid) else Color(0.64, 0.50, 0.34))
+		_spawn_burst(start_pos + Vector2(0, 18), em_col, 18, false)
+		_spawn_floating_text("⚠ EMBOSCADA DO SOLO!", start_pos + Vector2(0, -68), em_col)
+	elif GameData.is_water_row(row):
 		AudioMgr.play_sfx("splash", -6.0, 0.08)
-		_spawn_burst(Vector2(start_pos.x - 40.0, start_pos.y + 18.0), Color(0.42, 0.96, 1.0), 12)
+		_spawn_burst(Vector2(start_pos.x, start_pos.y + 18.0), Color(0.42, 0.96, 1.0), 12)
 	if obj["boss"]:
 		boss_active = obj
 		boss_bar_box.visible = true
@@ -3762,11 +3968,13 @@ func _spawn_alien(aid: String, row: int) -> void:
 
 
 func _spawn_projectile(row: int, pos: Vector2, ptype: String, dmg: float) -> void:
+	var dir_p: float = -1.0 if GameData.is_left_to_right() else 1.0
 	projectiles.append({
 		"row": row,
 		"pos": pos,
 		"type": ptype,
 		"damage": dmg,
+		"dir": dir_p,
 		"speed": 690.0 if ptype == "plasma" else 610.0,
 	})
 
@@ -3844,11 +4052,11 @@ func _process(delta: float) -> void:
 	# Sky Hadouken Blue Comets streaking diagonally down onto the perspective lawn!
 	sky_sun_timer -= dt
 	if sky_sun_timer <= 0.0:
-		sky_sun_timer = randf_range(3.6, 4.8) if GameData.game_mode == "MINIGAME" else randf_range(7.0, 9.2)
+		sky_sun_timer = randf_range(10.5, 13.5) if GameData.is_night_arena() else randf_range(6.8, 9.0)
 		var r_rand := randi() % GameData.ROWS
 		var c_rand := randi() % GameData.COLS
 		var tpos := GameData.cell_to_world(r_rand, c_rand) + Vector2(randf_range(-24, 24), randf_range(-12, 12))
-		_spawn_sun(Vector2(tpos.x + 260.0, 110.0), tpos, 50 if GameData.game_mode == "MINIGAME" else 25)
+		_spawn_sun(Vector2(tpos.x + 260.0, 110.0), tpos, 25)
 
 	_update_waves(dt)
 	_update_air_warfare(dt)
@@ -3862,9 +4070,9 @@ func _process(delta: float) -> void:
 	grid_overlay.queue_redraw()
 	fx_layer.queue_redraw()
 
-	# Check Victory (Survival is endless!)
+	# Check Victory (Endless Mode never ends until Defeat!)
 	var waves := GameData.get_stage_waves()
-	if GameData.game_mode != "SURVIVAL" and wave_index >= waves.size() and spawn_queue.is_empty() and aliens.is_empty() and parachutes.is_empty():
+	if GameData.game_mode != "ENDLESS" and wave_index >= waves.size() and spawn_queue.is_empty() and aliens.is_empty() and parachutes.is_empty():
 		_trigger_victory()
 
 
@@ -3878,7 +4086,7 @@ func _update_waves(dt: float) -> void:
 			_spawn_alien(item["type"], int(item["row"]))
 			spawn_queue.remove_at(i)
 
-	if GameData.game_mode != "SURVIVAL" and wave_index >= waves.size():
+	if GameData.game_mode != "ENDLESS" and wave_index >= waves.size():
 		return
 
 	wave_timer -= dt
@@ -3886,36 +4094,18 @@ func _update_waves(dt: float) -> void:
 		wave_timer = 2.2
 
 	if wave_timer <= 0.0:
-		if GameData.game_mode == "SURVIVAL" and wave_index >= waves.size():
+		var wdata: Dictionary
+		if GameData.game_mode == "ENDLESS":
 			wave_index += 1
-			var count := mini(14, 5 + wave_index / 2)
-			var pool := ["trooper", "heavy", "bounty", "droid"]
-			if GameData.current_stage == 2:
-				pool = ["trooper", "heavy", "bounty", "droid", "walker", "tank"]
-			elif GameData.current_stage == 3:
-				pool = ["aqua_raider", "aqua_armored", "walker", "tank", "bounty", "droid"]
-			elif GameData.current_stage == 4:
-				pool = ["lava_trooper", "lava_tank", "walker", "tank", "bounty", "droid"]
-			elif GameData.current_stage == 5:
-				pool = ["ice_trooper", "ice_walker", "walker", "tank", "bounty", "droid"]
-			elif GameData.current_stage == 6:
-				pool = ["dark_guard", "quantum_tank", "lava_tank", "ice_walker", "bounty", "droid"]
-			for idx in range(count):
-				var boss_map := {1: "overlord", 2: "mech_boss", 3: "aqua_boss", 4: "lava_boss", 5: "ice_boss", 6: "emperor_boss"}
-				var boss_id: String = str(boss_map.get(GameData.current_stage, "overlord"))
-				var aid: String = boss_id if (idx == count - 1 and wave_index % 5 == 0) else pool[randi() % pool.size()]
-				spawn_queue.append({"time": float(idx) * 0.9, "type": aid, "row": randi() % GameData.ROWS})
-			if GameData.current_stage >= 2 and wave_index % 2 == 0:
-				var ship_map := {2: "ship_cruiser", 3: "ship_ice", 4: "ship_magma", 5: "ship_snow", 6: "ship_dread"}
-				var ship_id: String = str(ship_map.get(GameData.current_stage, "ship_cruiser"))
-				_spawn_air_unit("helicopter" if wave_index % 4 == 0 else ship_id, wave_index % 4 != 0)
-			if wave_index % 5 == 0:
-				AudioMgr.play_sfx("wave_horn", -2.0, 0.02)
-				_show_banner("SOBREVIVÊNCIA — ONDA %d!" % wave_index, Color(1.0, 0.32, 0.25), 3.2)
-			wave_timer = 14.0
-			return
-		var wdata: Dictionary = waves[wave_index]
-		wave_index += 1
+			if wave_index > 1:
+				GameData.credits += 25
+				score += 200 * wave_index
+				if wave_index >= 10:
+					_notify_achievement("endless_10")
+			wdata = GameData.generate_endless_wave(wave_index)
+		else:
+			wdata = waves[wave_index]
+			wave_index += 1
 		var spawns: Array = wdata["spawns"]
 		for idx in range(spawns.size()):
 			var aid: String = spawns[idx]
@@ -3925,7 +4115,6 @@ func _update_waves(dt: float) -> void:
 				"type": aid,
 				"row": row,
 			})
-		# Stage 2..6 Combined Arms Air, Volcanic, Glacial & Quantum Events!
 		var air_ev: String = str(wdata.get("air", ""))
 		if air_ev == "helicopter":
 			_spawn_air_unit("helicopter", false)
@@ -3946,7 +4135,7 @@ func _update_waves(dt: float) -> void:
 		elif air_ev == "quantum_portal":
 			var r_a := randi() % GameData.ROWS
 			var r_b := (r_a + randi_range(1, 3)) % GameData.ROWS
-			_spawn_quantum_portal_pair(r_a, r_b, randi_range(4, 6))
+			_spawn_quantum_portal_pair(r_a, r_b, randi_range(3, 5))
 		elif air_ev == "meteor_shower":
 			AudioMgr.play_sfx("lava_rumble", -2.0, 0.05)
 			screen_shake = 9.0
@@ -3955,13 +4144,12 @@ func _update_waves(dt: float) -> void:
 				var mc := randi_range(2, 7)
 				_spawn_air_bomb(Vector2(randf_range(950.0, 1750.0), 80.0), mr, mc, true)
 		elif air_ev == "supply_drop":
-			# Drop bonus Blue Hadouken Comets directly streaking from the sky (never on parachutes!)
 			for _c in range(2):
 				var tx := randf_range(680.0, 1280.0)
 				var ty := GameData.row_center_y(randi() % GameData.ROWS)
 				_spawn_sun(Vector2(tx + 240.0, 100.0), Vector2(tx, ty), 25)
 
-		if wdata.has("label"):
+		if wdata.has("label") and str(wdata["label"]) != "":
 			AudioMgr.play_sfx("wave_horn", -2.0, 0.02)
 			if bool(wdata["huge"]):
 				screen_shake = 10.0
@@ -3970,7 +4158,9 @@ func _update_waves(dt: float) -> void:
 			_show_banner(str(wdata["label"]), b_c, 3.8)
 		if bool(wdata["boss"]):
 			AudioMgr.play_bgm("bgm_boss")
-		if wave_index < waves.size():
+		if GameData.game_mode == "ENDLESS":
+			wave_timer = float(wdata.get("delay", 14.0))
+		elif wave_index < waves.size():
 			wave_timer = float(waves[wave_index]["delay"])
 
 
@@ -4167,10 +4357,15 @@ func _update_air_warfare(dt: float) -> void:
 			wreck_fires.remove_at(i)
 
 
-func _has_alien_in_row(row: int, min_x: float) -> bool:
+func _has_alien_in_row(row: int, plant_x: float) -> bool:
+	var ltr := GameData.is_left_to_right()
 	for a in aliens:
-		if int(a["row"]) == row and float(a["x"]) >= min_x - 20.0 and float(a["x"]) <= 1880.0:
-			return true
+		if int(a["row"]) == row:
+			var ax: float = float(a["x"])
+			if ltr and ax <= plant_x + 25.0 and ax >= 40.0:
+				return true
+			if not ltr and ax >= plant_x - 20.0 and ax <= 1880.0:
+				return true
 	return false
 
 
@@ -4196,13 +4391,17 @@ func _update_plants(dt: float) -> void:
 		var role: String = p["role"]
 		var lv: int = int(p.get("level", 1))
 		var fid_p: String = str(p.get("fusion_id", ""))
-		var pdata_base: Dictionary = GameData.FUSIONS[fid_p] if (fid_p != "" and GameData.FUSIONS.has(fid_p)) else GameData.PLANTS[p["id"]]
+		var fdef_p: Dictionary = GameData.get_fusion_def(fid_p) if fid_p != "" else {}
+		var pdata_base: Dictionary = fdef_p if not fdef_p.is_empty() else GameData.PLANTS[p["id"]]
 		var ev_data: Dictionary = {}
 		if fid_p == "" and pdata_base.has("evolutions") and lv - 1 < pdata_base["evolutions"].size():
 			ev_data = pdata_base["evolutions"][lv - 1]
 		var can_aa: bool = bool(ev_data.get("aa", pdata_base.get("aa", pdata_base.get("anti_air", false))))
+		var ltr_p: bool = GameData.is_left_to_right()
+		var muzzle_dx: float = -46.0 if ltr_p else 46.0
+		var recoil_dx: float = 7.0 if ltr_p else -7.0
 
-		# Hybrid Sun + Shooter Fusion (Solar-Magma generates Blue Hadouken Comets AND shoots magma!)
+		# Hybrid Sun + Shooter Fusion (Solar-Magma & Triple Titan Solar-Inferno!)
 		if role == "fusion_sun_shooter":
 			p["sun_timer"] = float(p.get("sun_timer", 8.5)) - dt
 			if float(p["sun_timer"]) <= 0.0:
@@ -4210,14 +4409,14 @@ func _update_plants(dt: float) -> void:
 				p["glow"] = 1.4
 				var start_f: Vector2 = p["pos"] + Vector2(0, -34)
 				var dest_f: Vector2 = p["pos"] + Vector2(randf_range(-52, 52), randf_range(16, 44))
-				_spawn_sun(start_f, dest_f, 35)
+				_spawn_sun(start_f, dest_f, 50 if bool(pdata_base.get("triple", false)) else 35)
 		if role == "fusion_crio_shooter":
-			# Also chomps nearby invaders!
 			for a in aliens:
-				if int(a["row"]) == int(p["row"]) and float(a["x"]) > p["pos"].x - 20.0 and float(a["x"]) < p["pos"].x + 125.0 and float(p["chew_timer"]) <= 0.0:
-					p["chew_timer"] = 10.0
+				var adx: float = (p["pos"].x - float(a["x"])) if ltr_p else (float(a["x"]) - p["pos"].x)
+				if int(a["row"]) == int(p["row"]) and adx > -20.0 and adx < 130.0 and float(p["chew_timer"]) <= 0.0:
+					p["chew_timer"] = 8.5 if bool(pdata_base.get("triple", false)) else 10.0
 					AudioMgr.play_sfx("chomp", -3.0)
-					_damage_alien(a, 750.0 if bool(a["boss"]) else 9999.0, true)
+					_damage_alien(a, 1100.0 if bool(a["boss"]) else 9999.0, true)
 					break
 			if float(p["chew_timer"]) > 0.0:
 				p["chew_timer"] = float(p["chew_timer"]) - dt
@@ -4236,27 +4435,27 @@ func _update_plants(dt: float) -> void:
 		elif role == "shooter" or role == "double_shooter" or role == "antiair" or role == "fusion_sun_shooter" or role == "fusion_crio_shooter":
 			var aqua_bonus: float = 1.35 if (bool(pdata_base.get("aquatic", false)) and GameData.is_water_row(int(p["row"]))) else 1.0
 			var pyro_bonus: float = 1.35 if (bool(pdata_base.get("pyro", false)) and GameData.is_lava_row(int(p["row"]))) else 1.0
-			var dmg_val: float = float(pdata_base["damage"]) * float(ev_data.get("dmg_mult", 1.0)) * aqua_bonus * pyro_bonus
+			var fus_bonus: float = GameData.get_fusion_dmg_mult() if fid_p != "" else 1.0
+			var dmg_val: float = float(pdata_base["damage"]) * float(ev_data.get("dmg_mult", 1.0)) * aqua_bonus * pyro_bonus * fus_bonus
 			var total_shots: int = int(ev_data.get("shots", pdata_base.get("shots", 2 if role == "double_shooter" else 1)))
 			if int(p["burst_pending"]) > 0:
 				p["burst_delay"] -= dt
 				if p["burst_delay"] <= 0.0:
 					p["burst_pending"] = int(p["burst_pending"]) - 1
 					p["burst_delay"] = 0.14
-					_spawn_projectile(int(p["row"]), p["pos"] + Vector2(46, -24), pdata_base["proj_type"], dmg_val)
+					_spawn_projectile(int(p["row"]), p["pos"] + Vector2(muzzle_dx, -24), pdata_base["proj_type"], dmg_val)
 					AudioMgr.play_sfx("cannon" if pdata_base["proj_type"] == "plasma" else "pea", -6.0)
-					p["sprite"].position.x = -7.0
+					p["sprite"].position.x = recoil_dx
 			p["timer"] -= dt
 			if p["timer"] <= 0.0:
-				# Priority 1 for Anti-Air defenders: intercept enemy parachutes, bombs or spaceships in the sky!
 				if can_aa and _try_fire_antiair(p, dmg_val, total_shots):
 					p["timer"] = float(pdata_base["interval"])
 					p["glow"] = 0.9
-					p["sprite"].position.x = -7.0
+					p["sprite"].position.x = recoil_dx
 				elif _has_alien_in_row(int(p["row"]), p["pos"].x):
 					p["timer"] = float(pdata_base["interval"])
 					p["glow"] = 0.8
-					_spawn_projectile(int(p["row"]), p["pos"] + Vector2(46, -24), pdata_base["proj_type"], dmg_val)
+					_spawn_projectile(int(p["row"]), p["pos"] + Vector2(muzzle_dx, -24), pdata_base["proj_type"], dmg_val)
 					if total_shots > 1:
 						p["burst_pending"] = total_shots - 1
 						p["burst_delay"] = 0.14
@@ -4266,7 +4465,7 @@ func _update_plants(dt: float) -> void:
 						AudioMgr.play_sfx("cannon", -5.0)
 					else:
 						AudioMgr.play_sfx("pea", -5.0)
-					p["sprite"].position.x = -8.0
+					p["sprite"].position.x = recoil_dx
 			p["sprite"].position.x = lerpf(p["sprite"].position.x, 0.0, min(1.0, dt * 12.0))
 		elif role == "chomper":
 			var bsc := float(p.get("base_sc", 0.23))
@@ -4276,13 +4475,14 @@ func _update_plants(dt: float) -> void:
 			else:
 				p["sprite"].scale.y = bsc
 				for a in aliens:
-					if int(a["row"]) == int(p["row"]) and float(a["x"]) > p["pos"].x - 20.0 and float(a["x"]) < p["pos"].x + 150.0:
+					var cdx: float = (p["pos"].x - float(a["x"])) if ltr_p else (float(a["x"]) - p["pos"].x)
+					if int(a["row"]) == int(p["row"]) and cdx > -20.0 and cdx < 150.0:
 						AudioMgr.play_sfx("chomp", -2.0)
 						p["chew_timer"] = 16.0
 						p["glow"] = 1.1
 						if bool(a["boss"]):
 							_damage_alien(a, 520.0, false)
-							_spawn_floating_text("MORDIDA! -520", a["pos"] if a.has("pos") else Vector2(a["x"], a["y"] - 60), Color(0.95, 0.48, 1.0))
+							_spawn_floating_text("MORDIDA! -520", Vector2(a["x"], a["y"] - 60), Color(0.95, 0.48, 1.0))
 						else:
 							_damage_alien(a, 9999.0, false)
 							_spawn_floating_text("DEVORADO!", Vector2(a["x"], a["y"] - 60), Color(0.95, 0.48, 1.0))
@@ -4314,6 +4514,16 @@ func _detonate_supernova(p: Dictionary) -> void:
 		var a: Dictionary = aliens[i]
 		if abs(int(a["row"]) - row) <= 1 and absf(float(a["x"]) - center.x) <= 225.0:
 			_damage_alien(a, 1800.0, false)
+
+	# Supernova can shatter nearby Climbable Boulders on the board!
+	for bi in range(boulders.size() - 1, -1, -1):
+		var bo: Dictionary = boulders[bi]
+		if abs(int(bo["row"]) - row) <= 1 and absf(bo["pos"].x - center.x) <= 225.0:
+			_spawn_burst(bo["pos"], Color(0.75, 0.68, 0.56), 20, true)
+			_spawn_floating_text("🪨 PEDRA DESTRUÍDA!", bo["pos"] + Vector2(0, -45), Color(1.0, 0.85, 0.42))
+			grid[int(bo["row"])][int(bo["col"])] = null
+			bo["node"].queue_free()
+			boulders.remove_at(bi)
 
 	p["node"].queue_free()
 	grid[row][col] = null
@@ -4355,8 +4565,9 @@ func _try_fire_antiair(p: Dictionary, dmg: float, shots: int) -> bool:
 func _update_projectiles(dt: float) -> void:
 	for i in range(projectiles.size() - 1, -1, -1):
 		var pr: Dictionary = projectiles[i]
-		pr["pos"].x += float(pr["speed"]) * dt
-		if pr["pos"].x > 1960.0:
+		var pdir: float = float(pr.get("dir", 1.0))
+		pr["pos"].x += float(pr["speed"]) * pdir * dt
+		if pr["pos"].x > 1960.0 or pr["pos"].x < -60.0:
 			projectiles.remove_at(i)
 			continue
 		var hit_done := false
@@ -4426,9 +4637,19 @@ func _damage_alien(a: Dictionary, dmg: float, apply_ice: bool) -> void:
 		if bool(a.get("glowing_food", false)):
 			_spawn_food_drop(death_pos + Vector2(0, 14))
 		if bool(a["boss"]):
-			_spawn_coin_drop(death_pos, 220)
+			var bc_val: int = int(round(220.0 * GameData.get_boss_credit_mult()))
+			_spawn_coin_drop(death_pos, bc_val)
 			_spawn_vfx_explosion(death_pos, "fire", 250.0)
 			_notify_achievement("boss_slayer")
+			if GameData.game_mode == "BOSS_RUSH":
+				boss_rush_kills += 1
+				GameData.boss_rush_best_kills = maxi(GameData.boss_rush_best_kills, boss_rush_kills)
+				var rush_bonus: int = int(round(250.0 * GameData.get_boss_credit_mult()))
+				GameData.credits += rush_bonus
+				sun_energy += 250
+				if plant_food_count < GameData.get_max_food_slots():
+					plant_food_count += 1
+				_spawn_floating_text("💀 CHEFE %d/6 ABATIDO! +%d 🪙 +250⚡" % [boss_rush_kills, rush_bonus], Vector2(float(a["x"]), float(a["y"]) - 125.0), Color(1.0, 0.92, 0.32))
 		elif is_heavy_unit:
 			_spawn_coin_drop(death_pos, 45)
 			_spawn_vfx_explosion(death_pos, "fire", 150.0)
@@ -4441,11 +4662,27 @@ func _damage_alien(a: Dictionary, dmg: float, apply_ice: bool) -> void:
 			_spawn_floating_text("%s DERROTADO! +%d" % [bname, int(a["score"])], Vector2(a["x"], a["y"] - 90), Color(1.0, 0.88, 0.35))
 			boss_bar_box.visible = false
 			boss_active = {}
+		var adef_d: Dictionary = GameData.ALIENS[a["id"]]
+		if adef_d.has("death_sheet"):
+			var d_sp := Sprite2D.new()
+			d_sp.texture = _get_tex(str(adef_d["death_sheet"]))
+			d_sp.hframes = 4
+			d_sp.vframes = 4
+			d_sp.frame = 0
+			d_sp.flip_h = not GameData.is_left_to_right()
+			var d_sc: float = float(a["base_scale"]) * 1.12
+			d_sp.scale = Vector2(d_sc, d_sc)
+			d_sp.position = Vector2(float(a["x"]), float(a["y"]) - 30.0)
+			d_sp.z_index = int(a["y"]) + 4
+			world_layer.add_child(d_sp)
+			death_anims.append({"node": d_sp, "t": 0.0, "dur": 1.35})
 		a["node"].queue_free()
 		aliens.erase(a)
 
 
 func _update_aliens(dt: float) -> void:
+	var ltr := GameData.is_left_to_right()
+	var move_dir: float = 1.0 if ltr else -1.0
 	for i in range(aliens.size() - 1, -1, -1):
 		var a: Dictionary = aliens[i]
 		if float(a["hit_flash"]) > 0.0:
@@ -4460,18 +4697,29 @@ func _update_aliens(dt: float) -> void:
 		else:
 			a["mat"].set_shader_parameter("freeze_amount", 0.0)
 
-		# Check blocking plant on same row
+		if bool(a.get("emerging", false)):
+			var ef: int = maxi(1, int(a.get("emerge_frames", 6)))
+			a["anim_t"] = float(a.get("anim_t", 0.0)) + dt * 7.5
+			var fr_e: int = int(floor(float(a["anim_t"])))
+			if fr_e < ef:
+				a["sprite"].frame = fr_e
+				if randf() < dt * 8.0:
+					_spawn_burst(Vector2(float(a["x"]), float(a["y"]) + 16.0), Color(0.68, 0.54, 0.36), 2)
+				continue
+			else:
+				a["emerging"] = false
+				a["anim_t"] = 0.0
+
 		var blocking = null
 		for p in plants:
 			if int(p["row"]) == int(a["row"]):
 				var ppos: Vector2 = p["pos"]
-				var dx: float = float(a["x"]) - ppos.x
-				if dx > -16.0 and dx < 62.0:
+				var dx_ahead: float = (ppos.x - float(a["x"])) if ltr else (float(a["x"]) - ppos.x)
+				if dx_ahead > -16.0 and dx_ahead < 62.0:
 					blocking = p
 					break
 
 		if blocking != null:
-			# Attack plant
 			a["bite_cd"] = float(a["bite_cd"]) - dt
 			a["sprite"].rotation = sin(stage_elapsed * 12.0) * 0.06
 			blocking["hp"] = float(blocking["hp"]) - float(a["dps"]) * spd_mult * dt
@@ -4484,38 +4732,69 @@ func _update_aliens(dt: float) -> void:
 				blocking["hit_flash"] = 0.85
 				blocking["mat"].set_shader_parameter("hit_flash", 0.85)
 				AudioMgr.play_sfx("hit", -9.0)
-				# Evolved Wall-Nut Lv2 (Turtle) / Lv3 (Ent Colossus) counter-attack thorns!
 				var bl_lv: int = int(blocking.get("level", 1))
-				var b_def: Dictionary = GameData.PLANTS[blocking["id"]]
-				if b_def.has("evolutions") and bl_lv >= 2:
-					var thorns := float(b_def["evolutions"][bl_lv - 1].get("thorns", 0.0))
-					if thorns > 0.0:
-						_damage_alien(a, thorns, false)
-						if not aliens.has(a):
-							break
+				var fid_b: String = str(blocking.get("fusion_id", ""))
+				var thorns := 0.0
+				if fid_b != "":
+					thorns = float(GameData.get_fusion_def(fid_b).get("thorns", 0.0))
+				else:
+					var b_def: Dictionary = GameData.PLANTS[blocking["id"]]
+					if b_def.has("evolutions") and bl_lv >= 2:
+						thorns = float(b_def["evolutions"][bl_lv - 1].get("thorns", 0.0))
+				if thorns > 0.0:
+					_damage_alien(a, thorns, false)
+					if not aliens.has(a):
+						break
 			if float(blocking["hp"]) <= 0.0:
 				_spawn_burst(blocking["pos"], Color(0.75, 0.95, 0.55), 10)
 				grid[int(blocking["row"])][int(blocking["col"])] = null
 				blocking["node"].queue_free()
 				plants.erase(blocking)
 		else:
-			# REAL BIPEDAL/MECHANICAL WALKING (no sliding! rhythmic stride acceleration + leg shader + footstep dust!)
-			var prev_sin: float = sin(float(a["walk_phase"]))
-			var w_freq: float = (8.8 if a["id"] == "droid" else 6.0) * spd_mult
-			a["walk_phase"] = float(a["walk_phase"]) + dt * w_freq
-			var cur_sin: float = sin(float(a["walk_phase"]))
-			var stride_push: float = 0.68 + 0.64 * absf(cur_sin)
-			a["x"] = float(a["x"]) - float(a["speed"]) * spd_mult * stride_push * dt
-			var bob: float = absf(cur_sin) * 8.5
-			a["node"].position = Vector2(float(a["x"]), float(a["y"]) - bob)
-			a["sprite"].rotation = -0.03 + cur_sin * 0.055
-			a["mat"].set_shader_parameter("walk_phase", float(a["walk_phase"]))
-			# Footstep dust puff each time a foot strikes the ground (sign crossing of sin)!
-			if (prev_sin < 0.0 and cur_sin >= 0.0) or (prev_sin > 0.0 and cur_sin <= 0.0):
-				var dust_col := Color(0.45, 0.96, 1.0) if GameData.is_water_row(int(a["row"])) else (Color(0.92, 0.96, 1.0) if GameData.current_stage == 5 else Color(0.76, 0.66, 0.52))
-				_spawn_burst(Vector2(float(a["x"]) + 6.0, float(a["y"]) + 24.0), dust_col, 2)
+			var climb_y := 0.0
+			var climb_rot := 0.0
+			var climb_spd := 1.0
+			var climbing_now := false
+			for bo in boulders:
+				if int(bo["row"]) == int(a["row"]):
+					var hw: float = float(bo["half_w"]) + 28.0
+					var dist_b: float = float(a["x"]) - bo["pos"].x
+					if absf(dist_b) <= hw:
+						climbing_now = true
+						var u_b: float = clampf((dist_b + hw) / (2.0 * hw), 0.0, 1.0)
+						climb_y = sin(u_b * PI) * float(bo["climb_h"])
+						var slope_sign: float = (1.0 if u_b < 0.5 else -1.0) * (-move_dir)
+						climb_rot = slope_sign * 0.24 * sin(u_b * PI)
+						climb_spd = 0.72
+						if randf() < dt * 7.0:
+							_spawn_burst(Vector2(float(a["x"]), float(a["y"]) - climb_y + 18.0), Color(0.74, 0.66, 0.54), 1)
+						break
 
-		# Stage 6 Quantum Portal Teleportation!
+			if bool(a.get("has_sheet", false)):
+				var ef2: int = clampi(int(a.get("emerge_frames", 6)), 0, 12)
+				var walk_cnt: int = maxi(1, 16 - ef2)
+				var fps_w: float = (13.0 if float(a["speed"]) >= 55.0 else 9.5) * spd_mult * climb_spd
+				a["anim_t"] = float(a.get("anim_t", 0.0)) + dt * fps_w
+				a["sprite"].frame = ef2 + (int(floor(float(a["anim_t"]))) % walk_cnt)
+				a["x"] = float(a["x"]) + move_dir * float(a["speed"]) * spd_mult * climb_spd * dt
+				a["node"].position = Vector2(float(a["x"]), float(a["y"]) - climb_y)
+				a["sprite"].rotation = climb_rot
+			else:
+				var prev_sin: float = sin(float(a["walk_phase"]))
+				var w_freq: float = (8.8 if a["id"] == "droid" else 6.0) * spd_mult
+				a["walk_phase"] = float(a["walk_phase"]) + dt * w_freq
+				var cur_sin: float = sin(float(a["walk_phase"]))
+				var stride_push: float = 0.68 + 0.64 * absf(cur_sin)
+				a["x"] = float(a["x"]) + move_dir * float(a["speed"]) * spd_mult * stride_push * climb_spd * dt
+				var bob: float = absf(cur_sin) * 8.5
+				a["node"].position = Vector2(float(a["x"]), float(a["y"]) - bob - climb_y)
+				a["sprite"].rotation = climb_rot + (-0.03 * (-move_dir)) + cur_sin * 0.055
+				a["mat"].set_shader_parameter("walk_phase", float(a["walk_phase"]))
+				if not climbing_now and ((prev_sin < 0.0 and cur_sin >= 0.0) or (prev_sin > 0.0 and cur_sin <= 0.0)):
+					var dust_col := Color(0.45, 0.96, 1.0) if GameData.is_water_row(int(a["row"])) else (Color(0.92, 0.96, 1.0) if GameData.is_ice_row(int(a["row"])) else Color(0.76, 0.66, 0.52))
+					_spawn_burst(Vector2(float(a["x"]), float(a["y"]) + 24.0), dust_col, 2)
+			a["node"].z_index = int(a["y"]) + (14 if climbing_now else 2)
+
 		if float(a.get("portal_cd", 0.0)) > 0.0:
 			a["portal_cd"] = maxf(0.0, float(a["portal_cd"]) - dt)
 		elif not bool(a["boss"]) and not quantum_portals.is_empty():
@@ -4533,7 +4812,6 @@ func _update_aliens(dt: float) -> void:
 					_spawn_floating_text("🌀 TELEPORTE!", qp["out_pos"] + Vector2(0, -48), Color(0.95, 0.42, 1.0))
 					break
 
-		# Visual Damage FX (smoke + sparks on vehicles <50% HP) & Luminous Water Splashes in Stage 3 canals!
 		a["fx_cd"] = float(a.get("fx_cd", 0.0)) - dt
 		if float(a["fx_cd"]) <= 0.0:
 			a["fx_cd"] = 0.22
@@ -4544,32 +4822,34 @@ func _update_aliens(dt: float) -> void:
 			if GameData.is_water_row(int(a["row"])):
 				_spawn_burst(Vector2(float(a["x"]), float(a["y"]) + 18.0), Color(0.45, 0.96, 1.0), 2)
 
-		# Check Hover-Mower trigger or Base Invasion using perspective left border!
 		var m: Dictionary = mowers[int(a["row"])]
-		var left_edge := float(m["left_edge"])
-		if float(a["x"]) <= left_edge - 8.0:
+		var trigger_hit: bool = (float(a["x"]) >= float(m["right_edge"]) + 8.0) if ltr else (float(a["x"]) <= float(m["left_edge"]) - 8.0)
+		var breach_hit: bool = (float(a["x"]) >= float(m["right_edge"]) + 95.0) if ltr else (float(a["x"]) <= float(m["left_edge"]) - 95.0)
+		if trigger_hit:
 			if not bool(m["spent"]) and not bool(m["active"]):
 				m["active"] = true
 				AudioMgr.play_sfx("mower", -1.0)
 				screen_shake = 8.0
-				_show_banner("HOVER-DRONE CEIFADOR ATIVADO NA FAIXA %d!" % (int(a["row"]) + 1), Color(0.35, 0.92, 1.0), 2.2)
-			elif bool(m["spent"]) and float(a["x"]) <= left_edge - 95.0:
+				_show_banner("PROTETOR DA INSTALAÇÃO ATIVADO NA FAIXA %d!" % (int(a["row"]) + 1), Color(0.35, 0.92, 1.0), 2.2)
+			elif bool(m["spent"]) and breach_hit:
 				_trigger_defeat()
 				return
 
 
 func _update_mowers(dt: float) -> void:
+	var ltr := GameData.is_left_to_right()
+	var m_dir: float = -1.0 if ltr else 1.0
 	for m in mowers:
 		if not bool(m["active"]) or bool(m["spent"]):
 			continue
-		m["x"] = float(m["x"]) + 780.0 * dt
+		m["x"] = float(m["x"]) + m_dir * 780.0 * dt
 		m["node"].position.x = float(m["x"])
-		_spawn_burst(Vector2(float(m["x"]) - 32, float(m["y"])), Color(0.32, 0.88, 1.0), 2)
+		_spawn_burst(Vector2(float(m["x"]) - m_dir * 32.0, float(m["y"])), Color(0.32, 0.88, 1.0), 2)
 		for i in range(aliens.size() - 1, -1, -1):
 			var a: Dictionary = aliens[i]
-			if int(a["row"]) == int(m["row"]) and abs(float(a["x"]) - float(m["x"])) <= 76.0:
+			if int(a["row"]) == int(m["row"]) and absf(float(a["x"]) - float(m["x"])) <= 76.0:
 				_damage_alien(a, 9999.0, false)
-		if float(m["x"]) > 1980.0:
+		if (ltr and float(m["x"]) < -80.0) or (not ltr and float(m["x"]) > 1980.0):
 			m["spent"] = true
 			m["active"] = false
 			m["node"].visible = false
@@ -4653,6 +4933,17 @@ func _update_fx(dt: float) -> void:
 		ground_craters[i]["life"] = float(ground_craters[i]["life"]) - dt
 		if float(ground_craters[i]["life"]) <= 0.0:
 			ground_craters.remove_at(i)
+	for i in range(death_anims.size() - 1, -1, -1):
+		var da: Dictionary = death_anims[i]
+		da["t"] = float(da["t"]) + dt
+		var u_d: float = clampf(float(da["t"]) / float(da["dur"]), 0.0, 1.0)
+		var sp_d: Sprite2D = da["node"]
+		sp_d.frame = clampi(int(u_d * 16.0), 0, 15)
+		if u_d > 0.78:
+			sp_d.modulate.a = clampf((1.0 - u_d) / 0.22, 0.0, 1.0)
+		if u_d >= 1.0:
+			sp_d.queue_free()
+			death_anims.remove_at(i)
 	# Animate Frontier Farmer standing watch by the homestead door!
 	if farmer_sprite:
 		if farmer_react_timer > 0.0:
@@ -4716,9 +5007,16 @@ func _update_hud() -> void:
 	lbl_score.text = "PTS: %d" % score
 	if lbl_credits_hud:
 		lbl_credits_hud.text = "🪙 %d" % GameData.credits
-	lbl_wave.text = "F%d • %d/%d" % [GameData.current_stage, wave_index, waves.size()]
-	var prog := float(wave_index) / float(max(1, waves.size()))
-	progress_fill.size.x = 318.0 * clampf(prog, 0.0, 1.0)
+	if GameData.game_mode == "ENDLESS":
+		lbl_wave.text = "♾ ONDA %d" % wave_index
+		progress_fill.size.x = 318.0 * clampf(float(wave_index % 5) / 5.0, 0.15, 1.0)
+	elif GameData.game_mode == "BOSS_RUSH":
+		lbl_wave.text = "💀 BOSS %d/6" % mini(6, wave_index)
+		progress_fill.size.x = 318.0 * clampf(float(wave_index) / 6.0, 0.0, 1.0)
+	else:
+		lbl_wave.text = "F%d • %d/%d" % [GameData.current_stage, wave_index, waves.size()]
+		var prog := float(wave_index) / float(max(1, waves.size()))
+		progress_fill.size.x = 318.0 * clampf(prog, 0.0, 1.0)
 
 	for pid in GameData.PLANT_ORDER:
 		var btn: Button = card_buttons[pid]
@@ -4793,8 +5091,10 @@ func _draw_fx_layer() -> void:
 		var sp_drag: Dictionary = grid[drag_source_cell.y][drag_source_cell.x]
 		var s_pos: Vector2 = sp_drag["pos"] + Vector2(0, -24)
 		var can_fuse_hover := false
-		if hover_cell.x >= 0 and hover_cell != drag_source_cell and grid[hover_cell.y][hover_cell.x] != null:
-			var fid_h := GameData.get_fusion_id(sp_drag["id"], grid[hover_cell.y][hover_cell.x]["id"])
+		if hover_cell.x >= 0 and hover_cell != drag_source_cell and grid[hover_cell.y][hover_cell.x] != null and str(grid[hover_cell.y][hover_cell.x].get("role", "")) != "boulder":
+			var src_k := str(sp_drag.get("fusion_id", sp_drag["id"]))
+			var dst_k := str(grid[hover_cell.y][hover_cell.x].get("fusion_id", grid[hover_cell.y][hover_cell.x]["id"]))
+			var fid_h := GameData.get_fusion_id(src_k, dst_k)
 			can_fuse_hover = (fid_h != "")
 		var lcol := Color(0.42, 1.0, 0.58, 0.92) if can_fuse_hover else Color(1.0, 0.84, 0.34, 0.75)
 		fx_layer.draw_line(s_pos, drag_mouse_pos, lcol, 5.0)
@@ -4992,69 +5292,55 @@ func _draw_fx_layer() -> void:
 func _trigger_victory() -> void:
 	state = State.VICTORY
 	_close_radial()
-	score += sun_energy * 2 + 1000 * GameData.current_stage
-	var bonus_cred: int = 120 * GameData.current_stage
+	if GameData.game_mode == "BOSS_RUSH":
+		GameData.boss_rush_clears += 1
+		var rush_final: int = int(round(1500.0 * GameData.get_boss_credit_mult()))
+		GameData.credits += rush_final
+		score += 8000 + sun_energy * 2
+		if score > GameData.best_score:
+			GameData.best_score = score
+		_notify_achievement("boss_rush_king")
+		GameData.save_progress()
+		AudioMgr.stop_bgm()
+		AudioMgr.play_sfx("victory", -1.0, 0.0)
+		_show_modal(
+			"💀🏆 BOSS RUSH 4K CONCLUÍDO — 6/6 CHEFES DERROTADOS! 🏆💀",
+			"IMPARÁVEL, COMANDANTE! Todos os 6 Chefes Galácticos caíram em sequência!\nRecompensa Suprema da Loja: +%d 🪙 Créditos Galácticos!\n\nPontuação: %d  •  Vitórias Boss Rush: %d" % [rush_final, score, GameData.boss_rush_clears],
+			Color(1.0, 0.84, 0.28),
+			false
+		)
+		return
+
+	score += sun_energy * 2 + 1000 * GameData.get_refuge_for_stage()
+	var bonus_cred: int = 120 + 40 * GameData.get_refuge_for_stage()
 	GameData.credits += bonus_cred
 	if score > GameData.best_score:
 		GameData.best_score = score
-	if GameData.current_stage == 1:
-		GameData.stage1_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 2)
-	elif GameData.current_stage == 2:
-		GameData.stage2_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 3)
-	elif GameData.current_stage == 3:
-		GameData.stage3_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 4)
-	elif GameData.current_stage == 4:
-		GameData.stage4_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 5)
-		_notify_achievement("volcano_hero")
-	elif GameData.current_stage == 5:
-		GameData.stage5_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 6)
-		_notify_achievement("ice_hero")
-	else:
-		GameData.stage6_cleared = true
-		GameData.campaign_stage = max(GameData.campaign_stage, 7)
-		_notify_achievement("galaxy_savior")
-	if GameData.credits >= 500:
-		_notify_achievement("rich_commander")
+	GameData.mark_stage_cleared(GameData.current_stage)
+	if GameData.current_stage == 12:
+		_notify_achievement("refuge_mountain")
+	if GameData.current_stage == GameData.TOTAL_STAGES:
+		_notify_achievement("fortress_savior")
 	GameData.save_progress()
 	AudioMgr.stop_bgm()
 	AudioMgr.play_sfx("victory", -1.0, 0.0)
-	var title_v := "★ FASE %d CONCLUÍDA! ★" % GameData.current_stage
-	var body_v := ""
-	if GameData.current_stage == 1:
-		body_v = "O Posto Avançado dos Sóis Gêmeos está salvo!\nRecompensa: +%d 🪙 Créditos Galácticos\n\nPontuação Final: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d" % [bonus_cred, score, GameData.best_score, aliens_killed, plants_planted]
-	elif GameData.current_stage == 2:
-		body_v = "A Tempestade Orbital foi vencida — Cripta Holográfica M2 desbloqueada!\nRecompensa: +%d 🪙 Créditos Galácticos\n\nPontuação Final: %d  (Recorde: %d)" % [bonus_cred, score, GameData.best_score]
-	elif GameData.current_stage == 3:
-		body_v = "O Leviatã Crustáceo Supremo foi derrotado e a Base Oceânica está salva!\nRecompensa: +%d 🪙 Créditos Galácticos\n\nAvance para a FASE 4: Forja Vulcânica de Mustafar!" % bonus_cred
-	elif GameData.current_stage == 4:
-		body_v = "O Senhor da Forja Obsidiana caiu nas fendas de Mustafar!\nRecompensa: +%d 🪙 Créditos Galácticos\n\nAvance para a FASE 5: Planeta Glacial de Hoth!" % bonus_cred
-	elif GameData.current_stage == 5:
-		body_v = "O Titã de Gelo Imperial foi pulverizado na Batalha de Hoth!\nRecompensa: +%d 🪙 Créditos Galácticos\n\nPrepare-se para o GRANDE FINAL na FASE 6: Interior da Estrela Sombria!" % bonus_cred
-	else:
-		title_v = "🏆 GALÁXIA LIBERTADA — CAMPANHA 6/6 CONCLUÍDA! 🏆"
-		body_v = "PARABÉNS, COMANDANTE! O Imperador da Estrela Sombria foi derrotado e toda a galáxia está livre!\nRecompensa Final: +%d 🪙 Créditos Galácticos\n\nPontuação Épica: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d\n\nObrigado por jogar! — Uma Produção 4K Dimgames®" % [bonus_cred, score, GameData.best_score, aliens_killed, plants_planted]
-	_show_modal(title_v, body_v, Color(1.0, 0.88, 0.32) if GameData.current_stage == 6 else Color(0.42, 0.98, 0.62), false)
-	if GameData.current_stage < 6:
+	var st_name := GameData.get_stage_display_name()
+	var title_v := "★ %s CONCLUÍDA! ★" % st_name
+	var body_v := "Instalação protegida com sucesso!\nRecompensa: +%d 🪙 Créditos Galácticos  •  Campanha: %d/%d Fases\n\nPontuação: %d  (Recorde: %d)\nInimigos Eliminados: %d  •  Defensores: %d" % [bonus_cred, GameData.get_cleared_count(), GameData.TOTAL_STAGES, score, GameData.best_score, aliens_killed, plants_planted]
+	if GameData.current_stage == GameData.TOTAL_STAGES:
+		title_v = "🏆 PLANETA SALVO — TODAS AS 48 FASES (8 REFÚGIOS) CONCLUÍDAS! 🏆"
+		body_v = "PARABÉNS, COMANDANTE! A Fortaleza Tecnológica Suprema está salva e TODOS os 8 Refúgios do Planeta foram libertados!\nRecompensa Final: +%d 🪙 Créditos Galácticos\n\nPontuação Épica: %d  •  Uma Produção 4K Dimgames®" % [bonus_cred, score]
+	_show_modal(title_v, body_v, Color(1.0, 0.88, 0.32) if GameData.current_stage == GameData.TOTAL_STAGES else Color(0.42, 0.98, 0.62), false)
+	if GameData.current_stage < GameData.TOTAL_STAGES:
 		var next_st: int = GameData.current_stage + 1
-		var next_labels := {
-			2: "▶ AVANÇAR PARA FASE 2 (TEMPESTADE ORBITAL!)",
-			3: "▶ AVANÇAR PARA FASE 3 (BASE OCEÂNICA 4K!)",
-			4: "🔥 AVANÇAR PARA FASE 4 (FORJA MUSTAFAR!)",
-			5: "❄ AVANÇAR PARA FASE 5 (PLANETA GLACIAL HOTH!)",
-			6: "🌌 AVANÇAR PARA FASE 6 (GRANDE FINAL — ESTRELA SOMBRIA!)",
-		}
 		var card: PanelContainer = modal_panel.get_node("ModalCard")
 		var vb: VBoxContainer = card.get_node("ModalBox")
-		var btn_next := _make_button(str(next_labels[next_st]), 620, 64, Color(0.08, 0.36, 0.56), Color(0.35, 0.92, 1.0), 21)
+		var btn_next := _make_button("▶ AVANÇAR PARA %s" % GameData.get_stage_display_name(next_st), 660, 62, Color(0.08, 0.36, 0.56), Color(0.35, 0.92, 1.0), 19)
 		btn_next.pressed.connect(func():
 			AudioMgr.play_sfx("click")
 			modal_panel.visible = false
 			GameData.current_stage = next_st
+			selected_refuge_tab = GameData.get_refuge_for_stage(next_st)
 			_start_stage1()
 		)
 		vb.add_child(btn_next)
@@ -5065,14 +5351,27 @@ func _trigger_defeat() -> void:
 	_close_radial()
 	if score > GameData.best_score:
 		GameData.best_score = score
-		GameData.save_progress()
+	if GameData.game_mode == "ENDLESS":
+		GameData.record_endless_result(wave_index, score)
+		AudioMgr.stop_bgm()
+		AudioMgr.play_sfx("defeat", -1.0, 0.0)
+		var top_txt := "RANKING LOCAL TOP 5:\n"
+		for ri in range(GameData.endless_records.size()):
+			var r: Dictionary = GameData.endless_records[ri]
+			top_txt += "#%d  Onda %d • %d pts (%s)\n" % [ri + 1, int(r["wave"]), int(r["score"]), str(r["arena"])]
+		_show_modal(
+			"♾ FIM DO MODO INFINITO — ONDA %d!" % wave_index,
+			"Você resistiu até a Onda %d em %s!\nPontuação Final: %d  •  Eliminados: %d\n\n%s" % [wave_index, str(GameData.get_active_arena()["name"]), score, aliens_killed, top_txt],
+			Color(0.38, 0.94, 1.0),
+			false
+		)
+		return
+	GameData.save_progress()
 	AudioMgr.stop_bgm()
 	AudioMgr.play_sfx("defeat", -1.0, 0.0)
-	var dnames := {1: "Posto dos Sóis Gêmeos", 2: "Tempestade Orbital", 3: "Base Oceânica Orbital", 4: "Forja Vulcânica de Mustafar", 5: "Planeta Glacial de Hoth", 6: "Estrela Sombria"}
-	var sname: String = str(dnames.get(GameData.current_stage, "Base"))
 	_show_modal(
-		"BASE INVADIDA!",
-		"Os alienígenas romperam as defesas de %s!\n\nOnda Alcançada: %d/%d  •  Pontuação: %d\nUse a Loja Galáctica para fortalecer sua base e tente novamente!" % [sname, wave_index, GameData.get_stage_waves().size(), score],
+		"INSTALAÇÃO INVADIDA!",
+		"Os invasores romperam as defesas de %s!\n\nOnda Alcançada: %d/%d  •  Pontuação: %d\nUse Fusões Triplas e a Loja Galáctica para fortalecer sua defesa!" % [str(GameData.get_active_arena()["name"]), wave_index, GameData.get_stage_waves().size(), score],
 		Color(1.0, 0.32, 0.28),
 		false
 	)
